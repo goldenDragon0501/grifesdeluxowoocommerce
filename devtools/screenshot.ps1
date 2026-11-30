@@ -1,33 +1,42 @@
 <#
-  Headless screenshots of the LOCAL site only (desktop + mobile).
-    .\devtools\screenshot.ps1 -Path / -Name home
-  Output: C:\devstack\screens\<name>-desktop.png / -mobile.png  (outside the repo)
+  Headless screenshots + horizontal-overflow audit of the LOCAL site only.
+    .\devtools\screenshot.ps1 -Path / -Name home                       # desktop 1440 + mobile 390
+    .\devtools\screenshot.ps1 -Path / -Name home -Widths 320,390,1920   # any widths
+    .\devtools\screenshot.ps1 -Path / -Name nav -Widths 390 -Open gl-side   # click a [data-gl-open] trigger first
+    .\devtools\screenshot.ps1 -Path / -AuditOnly -Widths 320,390,430,768,1024,1280,1440,1920
+  Pages are rendered inside an exact-width same-origin iframe (devtools/local/responsive-frame.php),
+  because headless Chrome cannot make windows narrower than ~500 px.
+  Output: C:\devstack\screens\<name>-<width>.png (outside the repo)
 #>
-param([string]$Path = '/', [string]$Name = 'page', [int]$DesktopWidth = 1440, [int]$Height = 2600, [int]$MobileWidth = 390, [switch]$DesktopOnly)
+param(
+    [string]$Path = '/',
+    [string]$Name = 'page',
+    [int[]]$Widths = @(1440, 390),
+    [int]$Height = 2600,
+    [string]$Open = '',
+    [switch]$AuditOnly
+)
 . "$PSScriptRoot\_env.ps1"
 $out = "$Stack\screens"; New-Item -ItemType Directory -Force $out | Out-Null
 $chrome = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 if (-not (Test-Path $chrome)) { $chrome = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe' }
-# Store is in WooCommerce "Coming soon" mode (same as production). devtools/local/preview.php bypasses
-# it for ?local-preview=1 on the local site only, without changing the setting.
-$url = "$SiteUrl$Path"
-$url += $(if ($url.Contains('?')) { '&' } else { '?' }) + 'local-preview=1'
-if ($url -notmatch '^http://(localhost|127\.0\.0\.1)[:/]') { throw 'screenshot.ps1 only targets the local site' }
 $browserProfile = "$Stack\tmp\chrome-profile"
-$sizes = @([pscustomobject]@{ Kind = 'desktop'; Width = $DesktopWidth })
-if (-not $DesktopOnly) { $sizes += [pscustomobject]@{ Kind = 'mobile'; Width = $MobileWidth } }
-foreach ($s in $sizes) {
-    $file = "$out\$Name-$($s.Kind).png"
-    $target = $url; $winWidth = $s.Width
-    if ($s.Kind -eq 'mobile') {
-        # Headless Chrome enforces a ~500 px minimum window width, so render the page in an exact-width iframe.
-        $frame = "$Stack\tmp\mobile-frame.html"
-        [IO.File]::WriteAllText($frame, "<!doctype html><html><body style=`"margin:0;background:#888`"><iframe src=`"$url`" style=`"border:0;width:$($s.Width)px;height:$($Height)px;display:block`"></iframe></body></html>")
-        $target = 'file:///' + ($frame -replace '\\', '/'); $winWidth = 520
-    }
-    $argsList = @('--headless=new', '--disable-gpu', '--hide-scrollbars', "--user-data-dir=$browserProfile", '--no-first-run', '--allow-file-access-from-files',
-        '--virtual-time-budget=20000', '--run-all-compositor-stages-before-draw', "--window-size=$winWidth,$Height", "--screenshot=$file", $target)
-    $p = Start-Process $chrome -ArgumentList $argsList -PassThru -WindowStyle Hidden
+
+foreach ($w in $Widths) {
+    $frame = "$SiteUrl/?local-frame=$w&h=$Height&src=" + [uri]::EscapeDataString($Path)
+    if ($Open) { $frame += "&open=$Open" }
+    $win = [math]::Max($w, 520)
+    # Overflow audit (DOM dump after scripts ran)
+    $dump = "$Stack\tmp\audit-$w.html"
+    $p = Start-Process $chrome -ArgumentList @('--headless=new', '--disable-gpu', "--user-data-dir=$browserProfile", '--no-first-run',
+        '--virtual-time-budget=15000', "--window-size=$win,900", '--dump-dom', "`"$frame`"") -RedirectStandardOutput $dump -RedirectStandardError "$Stack\tmp\chrome-stderr.log" -PassThru -WindowStyle Hidden
     if (-not $p.WaitForExit(90000)) { $p.Kill() }
-    if (Test-Path $file) { Write-Host $file } else { Write-Warning "no screenshot for $($s[0])" }
+    $audit = ([regex]::Match((Get-Content $dump -Raw -ErrorAction SilentlyContinue), '<pre id="gl-audit">([^<]*)</pre>')).Groups[1].Value
+    Write-Host ("{0,-6} {1}" -f $w, $audit)
+    if ($AuditOnly) { continue }
+    $file = "$out\$Name-$w.png"
+    $p = Start-Process $chrome -ArgumentList @('--headless=new', '--disable-gpu', '--hide-scrollbars', "--user-data-dir=$browserProfile", '--no-first-run',
+        '--virtual-time-budget=20000', '--run-all-compositor-stages-before-draw', "--window-size=$win,$Height", "--screenshot=$file", "`"$frame`"") -RedirectStandardError "$Stack\tmp\chrome-stderr.log" -PassThru -WindowStyle Hidden
+    if (-not $p.WaitForExit(90000)) { $p.Kill() }
+    if (Test-Path $file) { Write-Host "       $file" } else { Write-Warning "no screenshot for $w" }
 }

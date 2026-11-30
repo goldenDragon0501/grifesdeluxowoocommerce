@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.0.0' );
+define( 'GRIFES_LUXE_VERSION', '1.1.0' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
@@ -125,7 +125,7 @@ add_filter(
 		if ( ! is_front_page() || is_paged() || is_search() ) {
 			return $template;
 		}
-		$ignored = array( 'local-preview', 'woo-share', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid' );
+		$ignored = apply_filters( 'grifes_luxe_home_ignored_params', array( 'woo-share', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid' ) );
 		if ( array_diff( array_keys( $_GET ), $ignored ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return $template;
 		}

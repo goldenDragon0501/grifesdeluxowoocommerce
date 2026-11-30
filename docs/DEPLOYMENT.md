@@ -48,23 +48,30 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
-## Release notes — first redesign release (pending approval)
+## Release notes — first redesign release (grifes-luxe 1.1.0 + grifes-core 1.1.0) — NOT APPROVED YET
+
+Status: waiting for the owner's approval of the final design. **Do not deploy.**
 
 **Files:** `wp-content/themes/grifes-luxe/`, `wp-content/plugins/grifes-core/` (new folders; nothing replaced).
 
 **Manual wp-admin steps (in this order):**
-1. Plugins → activate **Grifes Core**.
+1. Plugins → activate **Grifes Core** (enables the R$ 2.590,00 price display immediately – display only).
 2. Appearance → Themes → activate **Grifes Luxe**. (Previous theme: Blossom Woocommerce — stays installed.)
-3. Nothing else: navigation is built from existing categories/brands, no menus/widgets/image regeneration
-   needed. Do **not** run "Regenerate thumbnails".
-4. Leave WooCommerce "Coming soon" as the owner decides (the redesign doesn't change it).
+3. Settings → General → Tagline: write down the current value, then set
+   `Há mais de 20 anos levando o luxo acessível direto para você!`
+4. Nothing else: navigation/grouping is built from existing categories/brands; no menus, widgets or image
+   regeneration. Do **not** run "Regenerate thumbnails". Do not change WooCommerce currency settings.
+5. Keep WooCommerce "Coming soon" enabled until the client approves the website.
 
-**Checks after activation:** home, `/shop/`, a category, a brand page, a product (size buttons), cart,
-checkout page shows Mercado Pago methods and an EnvioEcom shipping quote (do not place an order).
+**Checks after activation (preview while logged in as admin):** home, `/shop/`, a group link (Jaquetas
+Masculinas shows 11), a brand page, a product (size buttons), cart, checkout shows Mercado Pago methods and
+an EnvioEcom shipping quote (do not place an order), prices formatted `R$ 2.590,00`.
 
-**Rollback:** Appearance → Themes → activate **Blossom Woocommerce**; Plugins → deactivate **Grifes Core**.
-Nothing in the database was changed by the release except the active theme/plugin list, so this fully
-restores the previous storefront.
+**Rollback:**
+1. Appearance → Themes → activate **Blossom Woocommerce**.
+2. Plugins → deactivate **Grifes Core** (price format returns to the stored setting automatically).
+3. Settings → General → restore the tagline written down in step 3 (if desired).
+No product, price, order, payment, shipping or webhook data is touched by this release.
 
 ## Deployment record
 

@@ -36,6 +36,21 @@ grifes-core (custom plugin)               read-only catalog helpers: departments
 Design tokens are CSS custom properties at the top of `main.css` (ivory paper, ink, champagne accent;
 Cormorant Garamond + Jost, self-hosted under SIL OFL).
 
+### Layout (iteration 2)
+`header.php` opens `aside.gl-side` (vertical emerald sidebar, fixed on ≥1024 px, off-canvas drawer below)
+and `div.gl-shell` (announcement bar, sticky top bar, `main`, footer), which is offset by `--gl-side-w`
+(248 px at 1024–1279, 280 px from 1280). Palette tokens live at the top of `assets/css/main.css`.
+
+### Visual groups
+`grifes_core_department_map()` defines departments → groups → existing category slugs. Groups are used by
+the sidebar, home banners, showcase tabs, archive chips and footer; the archive query for
+`?departamento=X&grupo=Y` is extended in `woocommerce_product_query`. No product is re-categorised.
+
+### Price display
+`grifes-core/includes/locale.php` filters the read value of `woocommerce_price_thousand_sep`,
+`woocommerce_price_decimal_sep`, `woocommerce_price_num_decimals` and `woocommerce_currency_pos` on the
+front end (BRL only) → `R$ 2.590,00`. wp-admin still shows the stored values.
+
 ### Data rules
 - Everything shown is queried live (`wc_get_products`, `get_terms`, native templates/hooks).
 - Departments: client's Jaquetas / Bolsas / Óculos mapped to existing category slugs in

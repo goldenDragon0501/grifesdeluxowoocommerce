@@ -7,28 +7,49 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Client-confirmed departments and the existing categories that belong to each.
- * Matching is by slug so it works on production without IDs. A department is only
- * shown when at least one of its categories has published products (empty departments
- * such as Bolsas/Óculos stay hidden until products are uploaded).
+ * Client-confirmed departments (Jaquetas, Bolsas, Óculos) and visual groups built from EXISTING
+ * category slugs. Groups only change navigation: e.g. "Jaquetas Masculinas" shows the products of
+ * both `jaquetas-masculinas` and `masculino-jaquetas` – no product is re-categorised.
  *
- * @return array<string,array{label:string,slugs:string[]}>
+ * A group/department is shown only when it has published products, so Bolsas and Óculos appear
+ * automatically once products are uploaded into those categories (or their sub-categories).
+ *
+ * @return array<string,array{label:string,slugs:string[],groups:array<string,array{label:string,slugs:string[]}>}>
  */
 function grifes_core_department_map(): array {
 	return apply_filters(
 		'grifes_core_department_map',
 		array(
 			'jaquetas' => array(
-				'label' => __( 'Jaquetas', 'grifes-core' ),
-				'slugs' => array( 'jaquetas', 'jaquetas-femininas', 'jaquetas-masculinas', 'jaquetas-e-conjuntos-esqui', 'feminino-jaquetas', 'masculino-jaquetas' ),
+				'label'  => __( 'Jaquetas', 'grifes-core' ),
+				'slugs'  => array( 'jaquetas' ),
+				'groups' => array(
+					'femininas'  => array(
+						'label' => __( 'Jaquetas Femininas', 'grifes-core' ),
+						'short' => __( 'Femininas', 'grifes-core' ),
+						'slugs' => array( 'jaquetas-femininas', 'feminino-jaquetas' ),
+					),
+					'masculinas' => array(
+						'label' => __( 'Jaquetas Masculinas', 'grifes-core' ),
+						'short' => __( 'Masculinas', 'grifes-core' ),
+						'slugs' => array( 'jaquetas-masculinas', 'masculino-jaquetas' ),
+					),
+					'esqui'      => array(
+						'label' => __( 'Jaquetas e Conjuntos Esqui', 'grifes-core' ),
+						'short' => __( 'Esqui', 'grifes-core' ),
+						'slugs' => array( 'jaquetas-e-conjuntos-esqui' ),
+					),
+				),
 			),
 			'bolsas'   => array(
-				'label' => __( 'Bolsas', 'grifes-core' ),
-				'slugs' => array( 'bolsas' ),
+				'label'  => __( 'Bolsas', 'grifes-core' ),
+				'slugs'  => array( 'bolsas' ), // Includes its brand sub-categories (Chanel, Dior, …).
+				'groups' => array(),
 			),
 			'oculos'   => array(
-				'label' => __( 'Óculos', 'grifes-core' ),
-				'slugs' => array( 'oculos' ),
+				'label'  => __( 'Óculos', 'grifes-core' ),
+				'slugs'  => array( 'oculos' ),
+				'groups' => array(),
 			),
 		)
 	);
@@ -45,67 +66,126 @@ function grifes_core_shop_url( array $args = array() ): string {
 }
 
 /**
- * Number of published, catalog-visible products in a category (including its children).
+ * Published, catalog-visible product IDs in any of the given category slugs (children included).
+ *
+ * @param string[] $slugs
+ * @return int[]
  */
-function grifes_core_category_product_count( WP_Term $term ): int {
-	$cache_key = 'grifes_cat_count_' . $term->term_id;
-	$count     = wp_cache_get( $cache_key, 'grifes' );
-	if ( false === $count ) {
-		$count = count(
+function grifes_core_product_ids_in( array $slugs ): array {
+	$slugs = array_values( array_filter( $slugs, static fn( $s ) => term_exists( $s, 'product_cat' ) ) );
+	if ( ! $slugs ) {
+		return array();
+	}
+	$key = 'ids_' . md5( implode( ',', $slugs ) );
+	$ids = wp_cache_get( $key, 'grifes' );
+	if ( false === $ids ) {
+		$ids = array_map(
+			'intval',
 			wc_get_products(
 				array(
 					'status'     => 'publish',
 					'visibility' => 'catalog',
 					'limit'      => -1,
 					'return'     => 'ids',
-					'category'   => array( $term->slug ),
+					'category'   => $slugs,
 				)
 			)
 		);
-		wp_cache_set( $cache_key, $count, 'grifes', HOUR_IN_SECONDS );
+		wp_cache_set( $key, $ids, 'grifes', HOUR_IN_SECONDS );
 	}
-	return (int) $count;
+	return $ids;
+}
+
+/** Number of published products in a category (children included). */
+function grifes_core_category_product_count( WP_Term $term ): int {
+	return count( grifes_core_product_ids_in( array( $term->slug ) ) );
+}
+
+/** All category slugs of a department (own + groups). */
+function grifes_core_department_slugs( array $dept ): array {
+	$slugs = $dept['slugs'];
+	foreach ( $dept['groups'] as $g ) {
+		$slugs = array_merge( $slugs, $g['slugs'] );
+	}
+	return array_values( array_unique( $slugs ) );
+}
+
+/** Featured image of the newest product in a set of IDs (original Media Library photo). */
+function grifes_core_image_for_ids( array $ids ): int {
+	if ( ! $ids ) {
+		return 0;
+	}
+	$latest = wc_get_products(
+		array(
+			'status'  => 'publish',
+			'include' => $ids,
+			'limit'   => 1,
+			'orderby' => 'date',
+			'order'   => 'DESC',
+			'return'  => 'ids',
+		)
+	);
+	return $latest ? (int) get_post_thumbnail_id( $latest[0] ) : 0;
 }
 
 /**
- * Departments with their non-empty categories.
+ * Departments with their non-empty visual groups.
  *
- * @return array<int,array{key:string,label:string,url:string,count:int,categories:WP_Term[]}>
+ * @return array<int,array{key:string,label:string,url:string,count:int,image:int,groups:array}>
  */
 function grifes_core_departments(): array {
 	$out = array();
 	foreach ( grifes_core_department_map() as $key => $dept ) {
-		$cats  = array();
-		$total = array();
-		foreach ( $dept['slugs'] as $slug ) {
-			$term = get_term_by( 'slug', $slug, 'product_cat' );
-			if ( ! $term instanceof WP_Term ) {
+		$all = grifes_core_product_ids_in( grifes_core_department_slugs( $dept ) );
+		if ( ! $all ) {
+			continue; // Bolsas / Óculos stay hidden until they have real products.
+		}
+		$groups = array();
+		foreach ( $dept['groups'] as $gkey => $g ) {
+			$ids = grifes_core_product_ids_in( $g['slugs'] );
+			if ( ! $ids ) {
 				continue;
 			}
-			$n = grifes_core_category_product_count( $term );
-			if ( $n > 0 ) {
-				$cats[] = $term;
-				foreach ( wc_get_products( array( 'status' => 'publish', 'visibility' => 'catalog', 'limit' => -1, 'return' => 'ids', 'category' => array( $term->slug ) ) ) as $pid ) {
-					$total[ $pid ] = true;
-				}
-			}
+			$groups[] = array(
+				'key'   => $gkey,
+				'label' => $g['label'],
+				'short' => $g['short'] ?? $g['label'],
+				'url'   => grifes_core_shop_url( array( 'departamento' => $key, 'grupo' => $gkey ) ),
+				'count' => count( $ids ),
+				'image' => grifes_core_image_for_ids( $ids ),
+			);
 		}
-		if ( ! $cats ) {
-			continue;
-		}
-		// Department landing: the shop filtered by all of the department's categories. (The department's own
-		// category may hold only part of its products, e.g. "Jaquetas" currently contains 1 of 27 jackets.)
-		$url = grifes_core_shop_url( array( 'departamento' => $key ) );
-
 		$out[] = array(
-			'key'        => $key,
-			'label'      => $dept['label'],
-			'url'        => $url,
-			'count'      => count( $total ),
-			'categories' => array_values( array_filter( $cats, static fn( $t ) => $t->slug !== $key ) ),
+			'key'    => $key,
+			'label'  => $dept['label'],
+			'url'    => grifes_core_shop_url( array( 'departamento' => $key ) ),
+			'count'  => count( $all ),
+			'image'  => grifes_core_image_for_ids( $all ),
+			'groups' => $groups,
 		);
 	}
 	return $out;
+}
+
+/**
+ * Current department/group selection from the query string (validated against the map).
+ *
+ * @return array{dept:string,group:string,label:string,slugs:string[]}|null
+ */
+function grifes_core_current_selection(): ?array {
+	// phpcs:disable WordPress.Security.NonceVerification.Recommended
+	$dkey = isset( $_GET['departamento'] ) ? sanitize_key( wp_unslash( $_GET['departamento'] ) ) : '';
+	$gkey = isset( $_GET['grupo'] ) ? sanitize_key( wp_unslash( $_GET['grupo'] ) ) : '';
+	// phpcs:enable
+	$map = grifes_core_department_map();
+	if ( ! $dkey || ! isset( $map[ $dkey ] ) ) {
+		return null;
+	}
+	$dept = $map[ $dkey ];
+	if ( $gkey && isset( $dept['groups'][ $gkey ] ) ) {
+		return array( 'dept' => $dkey, 'group' => $gkey, 'label' => $dept['groups'][ $gkey ]['label'], 'slugs' => $dept['groups'][ $gkey ]['slugs'] );
+	}
+	return array( 'dept' => $dkey, 'group' => '', 'label' => $dept['label'], 'slugs' => grifes_core_department_slugs( $dept ) );
 }
 
 /**
@@ -147,30 +227,16 @@ function grifes_core_product_brand( $product ): string {
  */
 function grifes_core_category_image_id( WP_Term $term ): int {
 	$thumb = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
-	if ( $thumb ) {
-		return $thumb;
-	}
-	$ids = wc_get_products(
-		array(
-			'status'   => 'publish',
-			'limit'    => 1,
-			'return'   => 'ids',
-			'category' => array( $term->slug ),
-			'orderby'  => 'date',
-			'order'    => 'DESC',
-		)
-	);
-	return $ids ? (int) get_post_thumbnail_id( $ids[0] ) : 0;
+	return $thumb ?: grifes_core_image_for_ids( grifes_core_product_ids_in( array( $term->slug ) ) );
 }
 
 /**
- * Products for storefront sections. Featured products first if the store marks any,
- * otherwise the newest. Only published, visible products that have an image.
+ * Products for storefront sections (newest first). Only published, visible products with an image.
  *
  * @return WC_Product[]
  */
 function grifes_core_showcase_products( int $limit = 8, array $args = array() ): array {
-	$base = array(
+	$base     = array(
 		'status'     => 'publish',
 		'visibility' => 'catalog',
 		'limit'      => $limit,
@@ -182,8 +248,8 @@ function grifes_core_showcase_products( int $limit = 8, array $args = array() ):
 }
 
 /**
- * Hero slides: featured products if any are marked, else the newest products – one per brand first
- * for variety. Uses only real product data and original photos.
+ * Hero slides: featured products if the store marks at least two, else the newest products with
+ * one per brand first for variety. Only real product data and original photos.
  *
  * @return WC_Product[]
  */
@@ -214,30 +280,29 @@ function grifes_core_hero_products( int $limit = 4 ): array {
 }
 
 /**
- * Shop page filter by department (?departamento=jaquetas) – limits the main query to the
- * department's categories. Presentation-only: no data is changed.
+ * Archive filter for ?departamento=…[&grupo=…] – limits the main product query to the selected
+ * department/group categories. Presentation only: no data is changed.
  */
 add_action(
 	'woocommerce_product_query',
 	static function ( WP_Query $q ) {
-		$key = isset( $_GET['departamento'] ) ? sanitize_key( wp_unslash( $_GET['departamento'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$map = grifes_core_department_map();
-		if ( ! $key || ! isset( $map[ $key ] ) || ! $q->is_main_query() ) {
+		$sel = grifes_core_current_selection();
+		if ( ! $sel || ! $q->is_main_query() ) {
 			return;
 		}
 		$tax_query   = (array) $q->get( 'tax_query' );
 		$tax_query[] = array(
 			'taxonomy'         => 'product_cat',
 			'field'            => 'slug',
-			'terms'            => $map[ $key ]['slugs'],
+			'terms'            => $sel['slugs'],
 			'include_children' => true,
 		);
 		$q->set( 'tax_query', $tax_query );
 	}
 );
 
-/** Flush cached counts whenever products or terms change. */
-foreach ( array( 'save_post_product', 'deleted_post', 'edited_product_cat', 'set_object_terms' ) as $grifes_hook ) {
+/** Flush cached lookups whenever products or terms change. */
+foreach ( array( 'save_post_product', 'deleted_post', 'edited_product_cat', 'set_object_terms', 'woocommerce_update_product' ) as $grifes_hook ) {
 	add_action( $grifes_hook, static fn() => wp_cache_flush_group( 'grifes' ) );
 }
 unset( $grifes_hook );

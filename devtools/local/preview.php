@@ -7,6 +7,21 @@
 if ( ! defined( 'ABSPATH' ) || 'local' !== wp_get_environment_type() ) {
 	return;
 }
+// Local-only query parameters must not switch the home page to the product archive.
+add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-preview', 'local-open' ) ) );
+
+// ?local-open=<id>: click the matching [data-gl-open] trigger after load (screenshots of drawers/panels).
+add_action(
+	'wp_footer',
+	static function () {
+		$id = isset( $_GET['local-open'] ) ? sanitize_key( wp_unslash( $_GET['local-open'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $id ) {
+			printf( '<script>window.addEventListener("load",function(){var t=document.querySelector(\'[data-gl-open="%s"]\');if(t){t.click();}});</script>', esc_js( $id ) );
+		}
+	},
+	999
+);
+
 add_filter(
 	'woocommerce_coming_soon_exclude',
 	static function ( $excluded ) {

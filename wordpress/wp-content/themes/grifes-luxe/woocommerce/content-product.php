@@ -20,7 +20,7 @@ $grifes_alt_img = $grifes_gallery ? (int) $grifes_gallery[0] : 0;
 $grifes_sizes   = '(max-width: 600px) 50vw, (max-width: 1100px) 33vw, 25vw';
 $grifes_in      = $product->is_in_stock();
 ?>
-<li <?php wc_product_class( 'gl-card', $product ); ?>>
+<li <?php wc_product_class( 'gl-card', $product ); ?><?php echo ! empty( $GLOBALS['grifes_luxe_card_groups'] ) ? ' data-groups="' . esc_attr( implode( ' ', $GLOBALS['grifes_luxe_card_groups'] ) ) . '"' : ''; ?>>
 	<?php do_action( 'woocommerce_before_shop_loop_item' ); ?>
 	<a class="gl-card__link" href="<?php echo esc_url( $grifes_link ); ?>">
 		<div class="gl-card__media<?php echo $grifes_alt_img ? ' has-alt' : ''; ?>">
