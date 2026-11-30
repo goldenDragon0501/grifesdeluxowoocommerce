@@ -1,0 +1,90 @@
+# =====================================================================
+#  grifesdeluxo.com – local development repository
+#  Tracks ONLY code we own/maintain + dev tooling.
+#  Never commit: backups, DB dumps, credentials, customer data, logs, media.
+# =====================================================================
+
+# ---- Backups & database dumps --------------------------------------
+*.wpress
+*.sql
+*.sql.gz
+*.sql.zip
+*.zip
+*.tar
+*.tar.gz
+*.gz
+*.7z
+*.bak
+*.dump
+backup*/
+backups/
+
+# ---- Credentials / secrets ------------------------------------------
+.env
+.env.*
+*.env
+wp-config.php
+wp-config-local.php
+auth.json
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+.htpasswd
+**/.private/
+**/.api_token
+secrets/
+
+# ---- Logs & runtime ---------------------------------------------------
+*.log
+logs/
+debug.log
+error_log
+php_errorlog
+
+# ---- OS / editor ------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# ---- Dependencies / build output --------------------------------------
+node_modules/
+vendor-dev/
+
+# =====================================================================
+#  WordPress tree: ignore everything, then whitelist what we maintain.
+# =====================================================================
+/wordpress/*
+!/wordpress/wp-content/
+/wordpress/wp-content/*
+
+# Uploads (media, wc-logs with customer/order data, woocommerce_uploads),
+# caches, upgrade dirs, languages – never tracked.
+# (They are covered by the rule above; listed for clarity.)
+# /wordpress/wp-content/uploads/
+# /wordpress/wp-content/cache/
+# /wordpress/wp-content/upgrade/
+
+# ---- Themes: active parent + child theme ------------------------------
+!/wordpress/wp-content/themes/
+/wordpress/wp-content/themes/*
+!/wordpress/wp-content/themes/index.php
+!/wordpress/wp-content/themes/best-shop/
+!/wordpress/wp-content/themes/blossom-woocommerce/
+
+# ---- Must-use plugins: our own only (Hostinger platform files excluded) --
+!/wordpress/wp-content/mu-plugins/
+/wordpress/wp-content/mu-plugins/*
+!/wordpress/wp-content/mu-plugins/000-local-safety.php
+
+# ---- Plugins: third-party plugins are NOT tracked (see docs/plugins.md).
+#      Add custom plugins here as you create them, e.g.:
+#      !/wordpress/wp-content/plugins/grifes-custom/
+!/wordpress/wp-content/plugins/
+/wordpress/wp-content/plugins/*
