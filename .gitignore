@@ -77,14 +77,12 @@ vendor-dev/
 !/wordpress/wp-content/themes/index.php
 !/wordpress/wp-content/themes/best-shop/
 !/wordpress/wp-content/themes/blossom-woocommerce/
+!/wordpress/wp-content/themes/grifes-luxe/
 
-# ---- Must-use plugins: our own only (Hostinger platform files excluded) --
-!/wordpress/wp-content/mu-plugins/
-/wordpress/wp-content/mu-plugins/*
-!/wordpress/wp-content/mu-plugins/000-local-safety.php
+# ---- Must-use plugins: none tracked (Hostinger platform files + local loader stay local).
+#      Local-only code lives in devtools/local/.
 
-# ---- Plugins: third-party plugins are NOT tracked (see docs/plugins.md).
-#      Add custom plugins here as you create them, e.g.:
-#      !/wordpress/wp-content/plugins/grifes-custom/
+# ---- Plugins: third-party plugins are NOT tracked (see docs/plugins.md); custom ones are.
 !/wordpress/wp-content/plugins/
 /wordpress/wp-content/plugins/*
+!/wordpress/wp-content/plugins/grifes-core/

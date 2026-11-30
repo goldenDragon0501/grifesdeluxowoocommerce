@@ -31,7 +31,7 @@ If PowerShell blocks the scripts: `Set-ExecutionPolicy -Scope CurrentUser Remote
 ├─ wordpress/              full WordPress install (core + wp-content)
 │  └─ wp-content/
 │     ├─ themes/best-shop, themes/blossom-woocommerce   (tracked)
-│     ├─ mu-plugins/000-local-safety.php                (tracked)
+│     ├─ themes/grifes-luxe, plugins/grifes-core        (tracked – our code)
 │     └─ plugins/, uploads/ ...                         (NOT tracked)
 └─ *.wpress                original backup (read-only, ignored)
 
@@ -51,14 +51,17 @@ guards stop anything from reaching the outside world:
 
 | What | How |
 |---|---|
-| Payments | `mu-plugins/000-local-safety.php` only offers offline gateways (bacs/cheque/cod) at checkout and rejects any other `payment_method`. Mercado Pago stays configured but is never offered. To test checkout, enable *Cash on delivery* locally. |
+| Payments | `devtools/local/safety.php` (loaded by the git-ignored `mu-plugins/000-local-loader.php`) only offers offline gateways (bacs/cheque/cod) at checkout and rejects any other `payment_method`. Mercado Pago stays configured but is never offered. To test checkout, enable *Cash on delivery* locally. |
 | E-mail | `pre_wp_mail` short-circuits every e-mail; only recipient + subject are written to `C:\devstack\logs\wp-debug.log`. |
 | Webhooks | `woocommerce_webhook_should_deliver` → false (the 2 EnvioEcom webhooks stay *active* in the DB). |
 | Outbound HTTP | `WP_HTTP_BLOCK_EXTERNAL` + `pre_http_request` filter, **and** a black-hole proxy env (`HTTP(S)_PROXY=127.0.0.1:9`) for raw cURL used by payment/shipping SDKs. Consequence: Envioecom freight quotes and Mercado Pago admin checks fail locally — expected. |
 | Cron | `DISABLE_WP_CRON`; run jobs manually: `.\devtools\wp.ps1 cron event run --due-now` |
 
-The mu-plugin is inert unless `WP_ENVIRONMENT_TYPE === 'local'`, so it does nothing
-if it is ever uploaded to production — but don't upload it anyway.
+All local-only code lives in `devtools/local/` (safety guards, `?local-preview=1` coming-soon bypass) and
+only runs when `WP_ENVIRONMENT_TYPE === 'local'`; nothing local-only sits in a deployable folder.
+
+Other tools: `.\devtools\catalog-verify.ps1` (catalog unchanged check), `.\devtools\screenshot.ps1 -Path / -Name home`.
+Deployment and rollback: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Project rules: [CLAUDE.md](CLAUDE.md).
 
 ## Deploying to production
 
