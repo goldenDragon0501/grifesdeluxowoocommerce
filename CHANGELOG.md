@@ -5,6 +5,37 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Changed — critical design revision: compact shopping dashboard (grifes-luxe 1.2.0, grifes-core 1.2.0; local only)
+- New shell: full-width 32 px announcement bar + 76 px header (wordmark · large rounded search
+  "Busque por produtos, marcas ou coleções..." · Minha Conta / Favoritos / Sacola with live count), then a
+  **permanent 235 px emerald sidebar** (gold active item, gold icons, animated expandable Jaquetas with the
+  visual groups and brands; Bolsas/Óculos, Novidades, Mais Vendidos, Promoções, Fale Conosco) and the
+  ivory content column. Mobile: the sidebar becomes an animated drawer.
+- Home rebuilt: compact **panoramic hero carousel** (300–340 px; copy "Nova coleção / Elegância em cada
+  detalhe. / Descubra peças que traduzem o seu estilo.", Explorar Coleção / Ver Novidades, arrows, dots,
+  real-product feature card) → **benefits bar** (5 items, verified) → **3 horizontal category banners**
+  (Jaquetas / Bolsas / Óculos) → **Destaques da Coleção** carousel (5 cards at ≥1600 px) + **Complete o look**.
+- Product card: original photo (1:1, zoom + second photo on hover), real discount badge (e.g. -73%, computed
+  from stored prices), favourite heart, brand, name, `R$ 2.590,00` + struck regular price, emerald
+  **Adicionar à sacola**. Variable products open a size picker built from their real variations, then add
+  via the WooCommerce Store API (header count updates; toast with "Ver sacola").
+- Favoritos: stored in the visitor's browser (no database writes), listed in a drawer via the Store API.
+- Palette adds secondary emerald #10483A. Effects: gold shimmer on buttons/banners, carousel fades, card
+  lift/zoom, sidebar expansion, cart-count bump; all disabled under `prefers-reduced-motion`.
+- grifes-core: `grifes_core_show_upcoming()` (Bolsas/Óculos "Em breve" + placeholder "Complete o look" —
+  **OFF by default; enabled only locally** in `devtools/local/preview.php` for client review),
+  `?colecao=promocoes` (products with a sale price), `grifes_core_discount_percent()`,
+  `grifes_core_quick_add_data()`.
+
+### Verified
+- Benefits shown only where verified: Mercado Pago checkout; Pix, credit card and boleto gateways enabled;
+  exchanges within 7 days (Política de Trocas); originals with tags/QR code (Sobre); WhatsApp service (Contato).
+  Not shown (not configured/verified): Pix discount, installment terms, fast delivery.
+- Quick add of #817 size M → cart line R$ 2.590,00, header count 1.
+- No horizontal overflow at 320–1920 px on home, grouped archive, product, cart, checkout, account, contact.
+- `catalog-verify.ps1`: CATALOG UNCHANGED; media library byte-identical (0 changed/missing/added files);
+  stored WooCommerce settings unchanged; Coming soon still enabled.
+
 ### Changed — design iteration 2 (grifes-luxe 1.1.0, grifes-core 1.1.0; local, not deployed)
 - New client palette: emerald #062D24, forest #041F19, gold #C5A059, champagne #E5CF9A, ivory #FAF7EF,
   beige #EDE4D6, black #171717 (plus a deeper gold #8A6A2F for small text on ivory, for contrast).

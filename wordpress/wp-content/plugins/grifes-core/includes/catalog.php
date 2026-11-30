@@ -129,15 +129,28 @@ function grifes_core_image_for_ids( array $ids ): int {
 }
 
 /**
- * Departments with their non-empty visual groups.
+ * Whether empty departments (Bolsas, Óculos) are shown as "Em breve". OFF by default – production shows
+ * nothing for empty departments until the owner approves. The local environment switches it on via
+ * devtools/local for client review.
+ */
+function grifes_core_show_upcoming(): bool {
+	return (bool) apply_filters( 'grifes_core_show_upcoming', false );
+}
+
+/**
+ * Departments with their non-empty visual groups. Empty departments are omitted, or – when
+ * grifes_core_show_upcoming() – returned with 'upcoming' => true and no URL/products.
  *
- * @return array<int,array{key:string,label:string,url:string,count:int,image:int,groups:array}>
+ * @return array<int,array{key:string,label:string,url:string,count:int,image:int,groups:array,upcoming:bool}>
  */
 function grifes_core_departments(): array {
 	$out = array();
 	foreach ( grifes_core_department_map() as $key => $dept ) {
 		$all = grifes_core_product_ids_in( grifes_core_department_slugs( $dept ) );
 		if ( ! $all ) {
+			if ( grifes_core_show_upcoming() ) {
+				$out[] = array( 'key' => $key, 'label' => $dept['label'], 'url' => '', 'count' => 0, 'image' => 0, 'groups' => array(), 'upcoming' => true );
+			}
 			continue; // Bolsas / Óculos stay hidden until they have real products.
 		}
 		$groups = array();
@@ -160,8 +173,9 @@ function grifes_core_departments(): array {
 			'label'  => $dept['label'],
 			'url'    => grifes_core_shop_url( array( 'departamento' => $key ) ),
 			'count'  => count( $all ),
-			'image'  => grifes_core_image_for_ids( $all ),
-			'groups' => $groups,
+			'image'    => grifes_core_image_for_ids( $all ),
+			'groups'   => $groups,
+			'upcoming' => false,
 		);
 	}
 	return $out;
@@ -280,14 +294,87 @@ function grifes_core_hero_products( int $limit = 4 ): array {
 }
 
 /**
- * Archive filter for ?departamento=…[&grupo=…] – limits the main product query to the selected
- * department/group categories. Presentation only: no data is changed.
+ * Largest real discount of a product in whole percent (0 if not on sale). Variable products use
+ * their variations' own regular/sale prices.
+ */
+function grifes_core_discount_percent( WC_Product $product ): int {
+	if ( ! $product->is_on_sale() ) {
+		return 0;
+	}
+	$pairs = array();
+	if ( $product->is_type( 'variable' ) ) {
+		foreach ( $product->get_children() as $vid ) {
+			$v = wc_get_product( $vid );
+			if ( $v && $v->is_on_sale() ) {
+				$pairs[] = array( (float) $v->get_regular_price(), (float) $v->get_sale_price() );
+			}
+		}
+	} else {
+		$pairs[] = array( (float) $product->get_regular_price(), (float) $product->get_sale_price() );
+	}
+	$best = 0;
+	foreach ( $pairs as $p ) {
+		if ( $p[0] > 0 && $p[1] > 0 && $p[1] < $p[0] ) {
+			$best = max( $best, (int) floor( ( 1 - $p[1] / $p[0] ) * 100 ) );
+		}
+	}
+	return $best;
+}
+
+/**
+ * Quick-add data for a product card: for variable products with exactly one variation attribute
+ * (e.g. Tamanho), the purchasable options with their variation IDs. Read-only.
+ *
+ * @return array{type:string,attribute?:string,label?:string,options?:array}
+ */
+function grifes_core_quick_add_data( WC_Product $product ): array {
+	if ( $product->is_type( 'simple' ) ) {
+		return array( 'type' => ( $product->is_purchasable() && $product->is_in_stock() ) ? 'simple' : 'none' );
+	}
+	if ( ! $product->is_type( 'variable' ) ) {
+		return array( 'type' => 'none' );
+	}
+	$attrs = $product->get_variation_attributes();
+	if ( 1 !== count( $attrs ) ) {
+		return array( 'type' => 'none' ); // Multi-attribute products use the product page.
+	}
+	$name    = (string) array_key_first( $attrs );
+	$options = array();
+	foreach ( $product->get_available_variations( 'objects' ) as $v ) {
+		$value = (string) $v->get_attribute( $name );
+		$raw   = $v->get_variation_attributes();
+		$key   = (string) array_key_first( $raw );
+		if ( '' === $value || '' === (string) reset( $raw ) ) {
+			return array( 'type' => 'none' ); // "Any" variations: let WooCommerce's product page handle it.
+		}
+		$options[] = array(
+			'id'    => $v->get_id(),
+			'value' => (string) reset( $raw ),
+			'label' => $value,
+			'key'   => $key,
+			'stock' => $v->is_in_stock() && $v->is_purchasable(),
+		);
+	}
+	return $options ? array( 'type' => 'variable', 'label' => wc_attribute_label( $name, $product ), 'options' => $options ) : array( 'type' => 'none' );
+}
+
+/**
+ * Archive filters (presentation only, no data is changed):
+ *  ?departamento=…[&grupo=…]  → selected department/group categories
+ *  ?colecao=promocoes          → products currently on sale (WooCommerce's own sale data)
  */
 add_action(
 	'woocommerce_product_query',
 	static function ( WP_Query $q ) {
+		if ( ! $q->is_main_query() ) {
+			return;
+		}
+		if ( isset( $_GET['colecao'] ) && 'promocoes' === sanitize_key( wp_unslash( $_GET['colecao'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$ids = wc_get_product_ids_on_sale();
+			$q->set( 'post__in', $ids ? array_values( array_unique( array_map( static fn( $id ) => wp_get_post_parent_id( $id ) ?: $id, $ids ) ) ) : array( 0 ) );
+		}
 		$sel = grifes_core_current_selection();
-		if ( ! $sel || ! $q->is_main_query() ) {
+		if ( ! $sel ) {
 			return;
 		}
 		$tax_query   = (array) $q->get( 'tax_query' );

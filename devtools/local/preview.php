@@ -7,6 +7,10 @@
 if ( ! defined( 'ABSPATH' ) || 'local' !== wp_get_environment_type() ) {
 	return;
 }
+// Client review: show Bolsas / Óculos "Em breve" states and the placeholder "Complete o look" panel
+// LOCALLY only. Production keeps them hidden until the owner approves (grifes_core_show_upcoming = false).
+add_filter( 'grifes_core_show_upcoming', '__return_true' );
+
 // Local-only query parameters must not switch the home page to the product archive.
 add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-preview', 'local-open' ) ) );
 

@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.1.0' );
+define( 'GRIFES_LUXE_VERSION', '1.2.0' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
@@ -76,10 +76,19 @@ add_action(
 			'grifes-luxe',
 			'grifesLuxe',
 			array(
-				'i18n' => array(
-					'prev'  => __( 'Anterior', 'grifes-luxe' ),
-					'next'  => __( 'Próximo', 'grifes-luxe' ),
-					'slide' => __( 'Ir para o slide %d', 'grifes-luxe' ),
+				'storeApi' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
+				'nonce'    => wp_create_nonce( 'wc_store_api' ),
+				'cartUrl'  => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '',
+				'i18n'     => array(
+					'choose'   => __( 'Escolha o tamanho', 'grifes-luxe' ),
+					'adding'   => __( 'Adicionando…', 'grifes-luxe' ),
+					'added'    => __( 'Adicionado à sacola', 'grifes-luxe' ),
+					'viewCart' => __( 'Ver sacola', 'grifes-luxe' ),
+					'error'    => __( 'Não foi possível adicionar. Tente pela página do produto.', 'grifes-luxe' ),
+					'soldOut'  => __( 'esgotado', 'grifes-luxe' ),
+					'close'    => __( 'Fechar', 'grifes-luxe' ),
+					'favEmpty' => __( 'Toque no coração de uma peça para guardá-la aqui.', 'grifes-luxe' ),
+					'remove'   => __( 'Remover', 'grifes-luxe' ),
 				),
 			)
 		);

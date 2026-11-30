@@ -1,209 +1,249 @@
 <?php
 /**
- * Home: cinematic hero → benefits bar → collection banners → product showcase → statement → brands.
- * Every product, photo, price, brand and category is read live from WooCommerce; copy comes from
- * the client's own pages and site tagline.
+ * Home – compact shopping-dashboard layout:
+ * panoramic hero carousel → benefits bar → 3 horizontal category banners → featured carousel + "Complete o look".
+ * Products, photos, prices, counts and brands are read live from WooCommerce. Headline copy supplied by the
+ * owner; benefit wording verified against the store's payment settings and policy pages.
  */
 
 defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$grifes_hero   = function_exists( 'grifes_core_hero_products' ) ? grifes_core_hero_products( 4 ) : array();
-$grifes_depts  = grifes_luxe_departments();
-$grifes_brands = grifes_luxe_brands();
+$grifes_depts    = grifes_luxe_departments();
+$grifes_newest   = function_exists( 'grifes_core_showcase_products' ) ? grifes_core_showcase_products( 12 ) : array();
+$grifes_featured = function_exists( 'grifes_core_hero_products' ) ? grifes_core_hero_products( 12 ) : $grifes_newest;
+$grifes_jackets  = null;
+foreach ( $grifes_depts as $d ) {
+	if ( 'jaquetas' === $d['key'] ) {
+		$grifes_jackets = $d;
+	}
+}
+$grifes_img = static fn( $p ) => $p ? (int) $p->get_image_id() : 0;
 
-// Visual groups (e.g. Jaquetas Femininas / Masculinas / Esqui) – or the department itself if it has none.
+/* ---------- Hero slides ---------- */
+$grifes_slides   = array();
+$grifes_slides[] = array(
+	'eyebrow' => __( 'Nova coleção', 'grifes-luxe' ),
+	'title'   => __( 'Elegância em cada detalhe.', 'grifes-luxe' ),
+	'text'    => __( 'Descubra peças que traduzem o seu estilo.', 'grifes-luxe' ),
+	'cta1'    => array( __( 'Explorar Coleção', 'grifes-luxe' ), grifes_luxe_shop_url() ),
+	'cta2'    => array( __( 'Ver Novidades', 'grifes-luxe' ), grifes_luxe_shop_url( array( 'orderby' => 'date' ) ) ),
+	'images'  => array_slice( array_map( $grifes_img, $grifes_newest ), 0, 4 ),
+	'feature' => $grifes_newest[0] ?? null,
+);
+if ( $grifes_jackets ) {
+	foreach ( $grifes_jackets['groups'] as $g ) {
+		$map  = grifes_core_department_map();
+		$ids  = grifes_core_product_ids_in( $map['jaquetas']['groups'][ $g['key'] ]['slugs'] );
+		$prods = $ids ? wc_get_products( array( 'include' => $ids, 'limit' => 4, 'orderby' => 'date', 'order' => 'DESC', 'status' => 'publish' ) ) : array();
+		$grifes_slides[] = array(
+			'eyebrow' => __( 'Coleção', 'grifes-luxe' ),
+			'title'   => $g['label'],
+			/* translators: %d: number of products */
+			'text'    => sprintf( _n( '%d peça selecionada para você.', '%d peças selecionadas para você.', $g['count'], 'grifes-luxe' ), $g['count'] ),
+			'cta1'    => array( __( 'Explorar Coleção', 'grifes-luxe' ), $g['url'] ),
+			'cta2'    => array( __( 'Ver Novidades', 'grifes-luxe' ), grifes_luxe_shop_url( array( 'orderby' => 'date' ) ) ),
+			'images'  => array_map( $grifes_img, $prods ),
+			'feature' => $prods[0] ?? null,
+		);
+	}
+}
+
+/* ---------- Category banners: Jaquetas, Bolsas, Óculos (or the jacket groups when the others are hidden) ---------- */
 $grifes_banners = array();
 foreach ( $grifes_depts as $d ) {
-	if ( $d['groups'] ) {
-		foreach ( $d['groups'] as $g ) {
-			$grifes_banners[] = $g + array( 'dept' => $d['label'] );
-		}
-	} else {
-		$grifes_banners[] = array( 'key' => $d['key'], 'label' => $d['label'], 'short' => $d['label'], 'url' => $d['url'], 'count' => $d['count'], 'image' => $d['image'], 'dept' => $d['label'] );
+	$grifes_banners[] = $d;
+}
+if ( count( $grifes_banners ) < 3 && $grifes_jackets ) {
+	$grifes_banners = array();
+	foreach ( $grifes_jackets['groups'] as $g ) {
+		$grifes_banners[] = array( 'key' => $g['key'], 'label' => $g['label'], 'url' => $g['url'], 'count' => $g['count'], 'image' => $g['image'], 'groups' => array(), 'upcoming' => false );
 	}
 }
+$grifes_banner_text = array(
+	'jaquetas' => __( 'Femininas, masculinas e esqui das grandes maisons.', 'grifes-luxe' ),
+	'bolsas'   => __( 'Nossa seleção de bolsas está sendo preparada.', 'grifes-luxe' ),
+	'oculos'   => __( 'Nossa seleção de óculos está sendo preparada.', 'grifes-luxe' ),
+);
 
-// Showcase: newest products, tagged with the groups they belong to (for the tab filter).
-$grifes_show   = function_exists( 'grifes_core_showcase_products' ) ? grifes_core_showcase_products( 12 ) : array();
-$grifes_groupof = array();
-foreach ( $grifes_banners as $b ) {
-	$dept_key = '';
-	foreach ( $grifes_depts as $d ) {
-		foreach ( $d['groups'] as $g ) {
-			if ( $g['key'] === $b['key'] ) {
-				$dept_key = $d['key'];
-			}
+/* ---------- Complete o look: real bags/sunglasses when they exist; local preview placeholder otherwise ---------- */
+$grifes_accessories = array();
+foreach ( $grifes_depts as $d ) {
+	if ( in_array( $d['key'], array( 'bolsas', 'oculos' ), true ) && empty( $d['upcoming'] ) ) {
+		$map = grifes_core_department_map();
+		foreach ( grifes_core_product_ids_in( grifes_core_department_slugs( $map[ $d['key'] ] ) ) as $pid ) {
+			$grifes_accessories[] = $pid;
 		}
 	}
-	$map  = function_exists( 'grifes_core_department_map' ) ? grifes_core_department_map() : array();
-	$slugs = ( $dept_key && isset( $map[ $dept_key ]['groups'][ $b['key'] ] ) ) ? $map[ $dept_key ]['groups'][ $b['key'] ]['slugs'] : array();
-	foreach ( ( $slugs && function_exists( 'grifes_core_product_ids_in' ) ) ? grifes_core_product_ids_in( $slugs ) : array() as $pid ) {
-		$grifes_groupof[ $pid ][] = $b['key'];
+}
+$grifes_look_mode = $grifes_accessories ? 'live' : ( ( function_exists( 'grifes_core_show_upcoming' ) && grifes_core_show_upcoming() ) ? 'preview' : 'off' );
+
+// Showcase tabs need each card's visual groups.
+$grifes_groupof = array();
+if ( $grifes_jackets ) {
+	$map = grifes_core_department_map();
+	foreach ( $grifes_jackets['groups'] as $g ) {
+		foreach ( grifes_core_product_ids_in( $map['jaquetas']['groups'][ $g['key'] ]['slugs'] ) as $pid ) {
+			$grifes_groupof[ $pid ][] = $g['key'];
+		}
 	}
 }
+$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'oculos' => 'glasses' );
 ?>
 
-<?php if ( $grifes_hero ) : ?>
 <section class="gl-hero" data-gl-carousel aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Destaques', 'grifes-luxe' ); ?>">
 	<?php
-	foreach ( $grifes_hero as $i => $p ) :
-		$brand = function_exists( 'grifes_core_product_brand' ) ? grifes_core_product_brand( $p ) : '';
-		$gal   = $p->get_gallery_image_ids();
+	foreach ( $grifes_slides as $i => $s ) :
 		$first = 0 === $i;
+		$f     = $s['feature'];
 		?>
-		<article class="gl-hero__slide<?php echo $first ? ' is-active' : ''; ?>" aria-roledescription="slide" aria-label="<?php echo esc_attr( sprintf( '%d / %d', $i + 1, count( $grifes_hero ) ) ); ?>"<?php echo $first ? '' : ' aria-hidden="true"'; ?>>
-			<div class="gl-hero__backdrop" aria-hidden="true">
-				<?php echo wp_get_attachment_image( $p->get_image_id(), 'medium_large', false, array( 'loading' => $first ? 'eager' : 'lazy', 'alt' => '', 'sizes' => '50vw' ) ); ?>
+		<article class="gl-hero__slide<?php echo $first ? ' is-active' : ''; ?>" aria-roledescription="slide" aria-label="<?php echo esc_attr( sprintf( '%d / %d', $i + 1, count( $grifes_slides ) ) ); ?>"<?php echo $first ? '' : ' aria-hidden="true"'; ?>>
+			<div class="gl-hero__strip" aria-hidden="true">
+				<?php foreach ( array_filter( $s['images'] ) as $n => $img ) : ?>
+					<div class="gl-hero__tile"><?php echo wp_get_attachment_image( $img, 'medium_large', false, array( 'loading' => ( $first && $n < 4 ) ? 'eager' : 'lazy', 'sizes' => '25vw', 'alt' => '' ) ); ?></div>
+				<?php endforeach; ?>
 			</div>
-			<div class="gl-hero__inner">
+			<div class="gl-hero__shade" aria-hidden="true"></div>
+			<div class="gl-hero__content">
 				<div class="gl-hero__copy">
-					<p class="gl-eyebrow gl-eyebrow--gold"><?php echo esc_html( $brand ? $brand : get_bloginfo( 'name' ) ); ?></p>
+					<p class="gl-hero__eyebrow"><span></span><?php echo esc_html( $s['eyebrow'] ); ?></p>
 					<?php if ( $first ) : ?>
-						<h1 class="gl-hero__title"><?php echo esc_html( $p->get_name() ); ?></h1>
+						<h1 class="gl-hero__title"><?php echo esc_html( $s['title'] ); ?></h1>
 					<?php else : ?>
-						<h2 class="gl-hero__title"><?php echo esc_html( $p->get_name() ); ?></h2>
+						<h2 class="gl-hero__title"><?php echo esc_html( $s['title'] ); ?></h2>
 					<?php endif; ?>
-					<div class="gl-hero__price price"><?php echo wp_kses_post( $p->get_price_html() ); ?></div>
+					<p class="gl-hero__text"><?php echo esc_html( $s['text'] ); ?></p>
 					<div class="gl-hero__ctas">
-						<a class="gl-btn gl-btn--gold" href="<?php echo esc_url( $p->get_permalink() ); ?>"<?php echo $first ? '' : ' tabindex="-1"'; ?>><?php esc_html_e( 'Ver a peça', 'grifes-luxe' ); ?></a>
-						<a class="gl-btn gl-btn--line" href="<?php echo esc_url( grifes_luxe_shop_url() ); ?>"<?php echo $first ? '' : ' tabindex="-1"'; ?>><?php esc_html_e( 'Ver coleção', 'grifes-luxe' ); ?></a>
+						<a class="gl-btn gl-btn--gold" href="<?php echo esc_url( $s['cta1'][1] ); ?>"<?php echo $first ? '' : ' tabindex="-1"'; ?>><?php echo esc_html( $s['cta1'][0] ); ?></a>
+						<a class="gl-btn gl-btn--outline" href="<?php echo esc_url( $s['cta2'][1] ); ?>"<?php echo $first ? '' : ' tabindex="-1"'; ?>><?php echo esc_html( $s['cta2'][0] ); ?></a>
 					</div>
 				</div>
-				<div class="gl-hero__media">
-					<a class="gl-hero__frame" href="<?php echo esc_url( $p->get_permalink() ); ?>" tabindex="-1" aria-hidden="true">
-						<?php
-						echo wp_get_attachment_image(
-							$p->get_image_id(),
-							'large',
-							false,
-							array(
-								'loading'       => $first ? 'eager' : 'lazy',
-								'fetchpriority' => $first ? 'high' : 'auto',
-								'sizes'         => '(max-width: 1023px) 90vw, 40vw',
-								'alt'           => $p->get_name(),
-							)
-						);
-						?>
+				<?php if ( $f ) : ?>
+					<a class="gl-hero__feature" href="<?php echo esc_url( $f->get_permalink() ); ?>"<?php echo $first ? '' : ' tabindex="-1"'; ?>>
+						<span class="gl-hero__feature-img"><?php echo wp_get_attachment_image( $f->get_image_id(), 'medium', false, array( 'loading' => 'lazy', 'alt' => '' ) ); ?></span>
+						<span class="gl-hero__feature-body">
+							<small><?php esc_html_e( 'Em destaque', 'grifes-luxe' ); ?></small>
+							<strong><?php echo esc_html( $f->get_name() ); ?></strong>
+							<span class="price"><?php echo wp_kses_post( $f->get_price_html() ); ?></span>
+						</span>
 					</a>
-					<?php if ( ! empty( $gal[0] ) ) : ?>
-						<div class="gl-hero__detail" aria-hidden="true">
-							<?php echo wp_get_attachment_image( $gal[0], 'medium', false, array( 'loading' => 'lazy', 'alt' => '' ) ); ?>
-						</div>
-					<?php endif; ?>
-				</div>
+				<?php endif; ?>
 			</div>
 		</article>
 	<?php endforeach; ?>
-
-	<?php if ( count( $grifes_hero ) > 1 ) : ?>
-		<div class="gl-hero__controls">
-			<div class="gl-hero__dots">
-				<?php foreach ( $grifes_hero as $i => $p ) : ?>
-					<button type="button" class="gl-hero__dot<?php echo 0 === $i ? ' is-active' : ''; ?>" data-gl-goto="<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: slide number */ __( 'Ir para o slide %d', 'grifes-luxe' ), $i + 1 ) ); ?>"<?php echo 0 === $i ? ' aria-current="true"' : ''; ?>><span></span></button>
-				<?php endforeach; ?>
-			</div>
-			<p class="gl-hero__counter" aria-hidden="true"><span data-gl-current>01</span> / <?php echo esc_html( sprintf( '%02d', count( $grifes_hero ) ) ); ?></p>
-			<div class="gl-hero__arrows">
-				<button type="button" class="gl-iconbtn gl-iconbtn--gold" data-gl-prev aria-label="<?php esc_attr_e( 'Anterior', 'grifes-luxe' ); ?>"><?php echo grifes_luxe_icon( 'arrow-l', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
-				<button type="button" class="gl-iconbtn gl-iconbtn--gold" data-gl-next aria-label="<?php esc_attr_e( 'Próximo', 'grifes-luxe' ); ?>"><?php echo grifes_luxe_icon( 'arrow-r', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
-			</div>
+	<?php if ( count( $grifes_slides ) > 1 ) : ?>
+		<button type="button" class="gl-hero__arrow gl-hero__arrow--prev" data-gl-prev aria-label="<?php esc_attr_e( 'Anterior', 'grifes-luxe' ); ?>"><?php echo grifes_luxe_icon( 'arrow-l', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+		<button type="button" class="gl-hero__arrow gl-hero__arrow--next" data-gl-next aria-label="<?php esc_attr_e( 'Próximo', 'grifes-luxe' ); ?>"><?php echo grifes_luxe_icon( 'arrow-r', 18 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+		<div class="gl-hero__dots">
+			<?php foreach ( $grifes_slides as $i => $s ) : ?>
+				<button type="button" class="gl-hero__dot<?php echo 0 === $i ? ' is-active' : ''; ?>" data-gl-goto="<?php echo (int) $i; ?>" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: slide number */ __( 'Ir para o slide %d', 'grifes-luxe' ), $i + 1 ) ); ?>"<?php echo 0 === $i ? ' aria-current="true"' : ''; ?>></button>
+			<?php endforeach; ?>
 		</div>
 	<?php endif; ?>
 </section>
-<?php endif; ?>
 
 <section class="gl-benefits" aria-label="<?php esc_attr_e( 'Vantagens', 'grifes-luxe' ); ?>">
-	<?php /* Wording from the client's pages: home, "Sobre", "Política de Trocas". */ ?>
-	<ul class="gl-wrap gl-benefits__list">
-		<li><?php echo grifes_luxe_icon( 'tag', 26 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Produtos originais', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Com tags, QR code interno e dust bag', 'grifes-luxe' ); ?></span></div></li>
-		<li><?php echo grifes_luxe_icon( 'shield', 26 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Compra segura', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Pagamento pelo Mercado Pago', 'grifes-luxe' ); ?></span></div></li>
-		<li><?php echo grifes_luxe_icon( 'return', 26 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Trocas em até 7 dias', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Após o recebimento', 'grifes-luxe' ); ?></span></div></li>
-		<li><?php echo grifes_luxe_icon( 'chat', 26 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Atendimento', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Personalizado para a sua escolha', 'grifes-luxe' ); ?></span></div></li>
+	<ul class="gl-benefits__list">
+		<li><?php echo grifes_luxe_icon( 'shield', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Compra segura', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Pagamento pelo Mercado Pago', 'grifes-luxe' ); ?></span></div></li>
+		<li><?php echo grifes_luxe_icon( 'card', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Pix, cartão e boleto', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Escolha como pagar', 'grifes-luxe' ); ?></span></div></li>
+		<li><?php echo grifes_luxe_icon( 'return', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Trocas em até 7 dias', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Após o recebimento', 'grifes-luxe' ); ?></span></div></li>
+		<li><?php echo grifes_luxe_icon( 'gem', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Qualidade e exclusividade', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Originais com tags e QR code', 'grifes-luxe' ); ?></span></div></li>
+		<li><?php echo grifes_luxe_icon( 'chat', 24 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><div><strong><?php esc_html_e( 'Atendimento', 'grifes-luxe' ); ?></strong><span><?php esc_html_e( 'Personalizado pelo WhatsApp', 'grifes-luxe' ); ?></span></div></li>
 	</ul>
 </section>
 
 <?php if ( $grifes_banners ) : ?>
-<section class="gl-section gl-wrap">
-	<?php grifes_luxe_section_head( __( 'Coleções', 'grifes-luxe' ), __( 'Escolha sua categoria', 'grifes-luxe' ), grifes_luxe_shop_url(), __( 'Ver toda a coleção', 'grifes-luxe' ) ); ?>
-	<div class="gl-banners gl-banners--<?php echo (int) min( 3, count( $grifes_banners ) ); ?>">
-		<?php foreach ( $grifes_banners as $n => $b ) : ?>
-			<a class="gl-banner<?php echo 0 === $n ? ' gl-banner--lead' : ''; ?>" href="<?php echo esc_url( $b['url'] ); ?>">
-				<div class="gl-banner__media">
-					<?php echo $b['image'] ? wp_get_attachment_image( $b['image'], 'large', false, array( 'loading' => 'lazy', 'sizes' => '(max-width: 767px) 100vw, 50vw', 'alt' => '' ) ) : ''; ?>
-				</div>
-				<div class="gl-banner__label">
-					<p class="gl-eyebrow gl-eyebrow--gold"><?php echo esc_html( $b['dept'] ); ?></p>
-					<h3><?php echo esc_html( $b['short'] ); ?></h3>
-					<span class="gl-banner__cta">
-						<?php
+<section class="gl-cats" aria-label="<?php esc_attr_e( 'Categorias', 'grifes-luxe' ); ?>">
+	<?php foreach ( array_slice( $grifes_banners, 0, 3 ) as $b ) : ?>
+		<?php
+		$upcoming = ! empty( $b['upcoming'] );
+		$tag      = $upcoming ? 'div' : 'a';
+		?>
+		<<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> class="gl-cat<?php echo $upcoming ? ' is-upcoming' : ''; ?>"<?php echo $upcoming ? '' : ' href="' . esc_url( $b['url'] ) . '"'; ?>>
+			<div class="gl-cat__body">
+				<h3 class="gl-cat__title"><?php echo esc_html( $b['label'] ); ?></h3>
+				<p class="gl-cat__text">
+					<?php
+					if ( $upcoming ) {
+						echo esc_html( $grifes_banner_text[ $b['key'] ] ?? '' );
+					} elseif ( isset( $grifes_banner_text[ $b['key'] ] ) ) {
+						echo esc_html( $grifes_banner_text[ $b['key'] ] );
+					} else {
 						/* translators: %d: number of products */
-						printf( esc_html( _n( 'Explorar %d peça', 'Explorar %d peças', $b['count'], 'grifes-luxe' ) ), (int) $b['count'] );
-						?>
-						<?php echo grifes_luxe_icon( 'arrow-r', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					</span>
-				</div>
-			</a>
-		<?php endforeach; ?>
-	</div>
-</section>
-<?php endif; ?>
-
-<?php if ( $grifes_show ) : ?>
-<section class="gl-section gl-wrap gl-showcase" data-gl-showcase>
-	<header class="gl-section__head">
-		<div>
-			<p class="gl-eyebrow"><?php esc_html_e( 'Recém-chegados', 'grifes-luxe' ); ?></p>
-			<h2 class="gl-section__title"><?php esc_html_e( 'Vitrine', 'grifes-luxe' ); ?></h2>
-		</div>
-		<?php if ( count( $grifes_banners ) > 1 ) : ?>
-			<div class="gl-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Filtrar vitrine', 'grifes-luxe' ); ?>">
-				<button type="button" class="gl-tab" role="tab" aria-selected="true" data-gl-filter=""><?php esc_html_e( 'Todos', 'grifes-luxe' ); ?></button>
-				<?php foreach ( $grifes_banners as $b ) : ?>
-					<button type="button" class="gl-tab" role="tab" aria-selected="false" data-gl-filter="<?php echo esc_attr( $b['key'] ); ?>"><?php echo esc_html( $b['short'] ); ?></button>
-				<?php endforeach; ?>
+						printf( esc_html( _n( '%d peça disponível', '%d peças disponíveis', $b['count'], 'grifes-luxe' ) ), (int) $b['count'] );
+					}
+					?>
+				</p>
+				<span class="gl-cat__btn"><?php echo $upcoming ? esc_html__( 'Em breve', 'grifes-luxe' ) : esc_html__( 'Ver coleção', 'grifes-luxe' ); ?><?php echo $upcoming ? '' : grifes_luxe_icon( 'arrow-r', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 			</div>
-		<?php endif; ?>
-	</header>
-	<?php
-	wc_setup_loop( array( 'columns' => 4, 'name' => 'grifes-showcase' ) );
-	woocommerce_product_loop_start();
-	foreach ( $grifes_show as $p ) {
-		$GLOBALS['post'] = get_post( $p->get_id() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-		setup_postdata( $GLOBALS['post'] );
-		$GLOBALS['grifes_luxe_card_groups'] = $grifes_groupof[ $p->get_id() ] ?? array();
-		wc_get_template_part( 'content', 'product' );
-	}
-	unset( $GLOBALS['grifes_luxe_card_groups'] );
-	woocommerce_product_loop_end();
-	wp_reset_postdata();
-	wc_reset_loop();
-	?>
-	<p class="gl-showcase__more"><a class="gl-btn gl-btn--emerald" href="<?php echo esc_url( grifes_luxe_shop_url() ); ?>"><?php esc_html_e( 'Ver toda a coleção', 'grifes-luxe' ); ?></a></p>
+			<div class="gl-cat__media">
+				<?php if ( $upcoming || ! $b['image'] ) : ?>
+					<span class="gl-cat__placeholder" aria-hidden="true"><?php echo grifes_luxe_icon( $grifes_dept_icons[ $b['key'] ] ?? 'gem', 44 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+				<?php else : ?>
+					<?php echo wp_get_attachment_image( $b['image'], 'medium_large', false, array( 'loading' => 'lazy', 'sizes' => '(max-width: 767px) 50vw, 16vw', 'alt' => '' ) ); ?>
+				<?php endif; ?>
+			</div>
+		</<?php echo $tag; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
+	<?php endforeach; ?>
 </section>
 <?php endif; ?>
 
-<section class="gl-statement">
-	<div class="gl-wrap gl-statement__inner">
-		<p class="gl-eyebrow gl-eyebrow--gold"><?php bloginfo( 'name' ); ?></p>
-		<?php /* Client copy from the original home page + site tagline. */ ?>
-		<p class="gl-statement__text"><?php esc_html_e( 'Elegância selecionada para mulheres e homens.', 'grifes-luxe' ); ?></p>
-		<?php if ( get_bloginfo( 'description' ) ) : ?>
-			<p class="gl-statement__sub"><?php bloginfo( 'description' ); ?></p>
-		<?php endif; ?>
-	</div>
-</section>
+<?php if ( $grifes_featured ) : ?>
+<div class="gl-showrow<?php echo 'off' === $grifes_look_mode ? ' gl-showrow--full' : ''; ?>">
+	<section class="gl-featured" data-gl-rail data-gl-showcase aria-labelledby="gl-featured-title">
+		<header class="gl-featured__head">
+			<h2 class="gl-featured__title" id="gl-featured-title"><?php esc_html_e( 'Destaques da Coleção', 'grifes-luxe' ); ?></h2>
+			<div class="gl-featured__tools">
+				<a class="gl-link" href="<?php echo esc_url( grifes_luxe_shop_url() ); ?>"><?php esc_html_e( 'Ver todos os produtos', 'grifes-luxe' ); ?><?php echo grifes_luxe_icon( 'arrow-r', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+				<button type="button" class="gl-railbtn" data-gl-rail-prev aria-label="<?php esc_attr_e( 'Anterior', 'grifes-luxe' ); ?>"><?php echo grifes_luxe_icon( 'arrow-l', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+				<button type="button" class="gl-railbtn" data-gl-rail-next aria-label="<?php esc_attr_e( 'Próximo', 'grifes-luxe' ); ?>"><?php echo grifes_luxe_icon( 'arrow-r', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
+			</div>
+		</header>
+		<?php
+		wc_setup_loop( array( 'columns' => 5, 'name' => 'grifes-featured' ) );
+		echo '<ul class="products gl-rail__track">';
+		foreach ( $grifes_featured as $p ) {
+			$GLOBALS['post'] = get_post( $p->get_id() ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			setup_postdata( $GLOBALS['post'] );
+			$GLOBALS['grifes_luxe_card_groups'] = $grifes_groupof[ $p->get_id() ] ?? array();
+			wc_get_template_part( 'content', 'product' );
+		}
+		unset( $GLOBALS['grifes_luxe_card_groups'] );
+		echo '</ul>';
+		wp_reset_postdata();
+		wc_reset_loop();
+		?>
+	</section>
 
-<?php if ( $grifes_brands ) : ?>
-<section class="gl-section gl-wrap gl-brands">
-	<p class="gl-eyebrow gl-brands__eyebrow"><?php esc_html_e( 'Marcas na loja', 'grifes-luxe' ); ?></p>
-	<ul class="gl-brands__list">
-		<?php foreach ( $grifes_brands as $brand ) : ?>
-			<li><a href="<?php echo esc_url( get_term_link( $brand ) ); ?>"><?php echo esc_html( $brand->name ); ?></a></li>
-		<?php endforeach; ?>
-	</ul>
-</section>
+	<?php if ( 'off' !== $grifes_look_mode ) : ?>
+		<aside class="gl-look<?php echo 'preview' === $grifes_look_mode ? ' is-preview' : ''; ?>" aria-labelledby="gl-look-title">
+			<?php if ( 'preview' === $grifes_look_mode ) : ?>
+				<span class="gl-look__flag"><?php esc_html_e( 'Prévia local · não publicado', 'grifes-luxe' ); ?></span>
+			<?php endif; ?>
+			<div class="gl-look__media" aria-hidden="true">
+				<?php
+				$look_imgs = 'live' === $grifes_look_mode
+					? array_map( static fn( $id ) => (int) get_post_thumbnail_id( $id ), array_slice( $grifes_accessories, 0, 2 ) )
+					: array_slice( array_map( $grifes_img, $grifes_newest ), 4, 2 );
+				foreach ( array_filter( $look_imgs ) as $img ) {
+					echo '<span>' . wp_get_attachment_image( $img, 'medium', false, array( 'loading' => 'lazy', 'alt' => '' ) ) . '</span>';
+				}
+				?>
+			</div>
+			<div class="gl-look__body">
+				<h2 class="gl-look__title" id="gl-look-title"><?php esc_html_e( 'Complete o look', 'grifes-luxe' ); ?></h2>
+				<?php if ( 'live' === $grifes_look_mode ) : ?>
+					<p><?php esc_html_e( 'Bolsas e óculos para combinar com a sua jaqueta.', 'grifes-luxe' ); ?></p>
+					<a class="gl-btn gl-btn--gold gl-btn--sm" href="<?php echo esc_url( grifes_luxe_shop_url() ); ?>"><?php esc_html_e( 'Ver acessórios', 'grifes-luxe' ); ?></a>
+				<?php else : ?>
+					<p><?php esc_html_e( 'Em breve, bolsas e óculos para combinar com a sua jaqueta.', 'grifes-luxe' ); ?></p>
+					<a class="gl-btn gl-btn--gold gl-btn--sm" href="<?php echo esc_url( grifes_luxe_shop_url() ); ?>"><?php esc_html_e( 'Ver jaquetas', 'grifes-luxe' ); ?></a>
+				<?php endif; ?>
+			</div>
+		</aside>
+	<?php endif; ?>
+</div>
 <?php endif; ?>
 
 <?php

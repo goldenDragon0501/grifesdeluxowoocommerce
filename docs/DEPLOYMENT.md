@@ -48,7 +48,11 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
-## Release notes — first redesign release (grifes-luxe 1.1.0 + grifes-core 1.1.0) — NOT APPROVED YET
+## Release notes — first redesign release (grifes-luxe 1.2.0 + grifes-core 1.2.0) — NOT APPROVED YET
+
+> 1.2.0: Bolsas/Óculos "Em breve" items and the placeholder "Complete o look" panel are **local preview
+> only** (`grifes_core_show_upcoming`, off on production). Publishing them requires the owner's approval:
+> add `add_filter( 'grifes_core_show_upcoming', '__return_true' );` to a site plugin only after approval.
 
 Status: waiting for the owner's approval of the final design. **Do not deploy.**
 
