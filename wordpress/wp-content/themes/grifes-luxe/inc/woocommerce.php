@@ -1,0 +1,106 @@
+<?php
+/**
+ * WooCommerce presentation hooks. Uses native templates/hooks; never changes product data.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+if ( ! class_exists( 'WooCommerce' ) ) {
+	return;
+}
+
+add_action(
+	'init',
+	static function () {
+		// Product cards are rendered by woocommerce/content-product.php; keep only the title hook (brand + title).
+		remove_action( 'woocommerce_before_shop_loop_item', 'woocommerce_template_loop_product_link_open', 10 );
+		remove_action( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_product_link_close', 5 );
+		remove_action( 'woocommerce_before_shop_loop_item_title', 'woocommerce_show_product_loop_sale_flash', 10 );
+		remove_action( 'woocommerce_before_shop_loop_item_title', 'woocommerce_template_loop_product_thumbnail', 10 );
+		remove_action( 'woocommerce_shop_loop_item_title', 'woocommerce_template_loop_product_title', 10 );
+		remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_rating', 5 );
+		remove_action( 'woocommerce_after_shop_loop_item_title', 'woocommerce_template_loop_price', 10 );
+		remove_action( 'woocommerce_after_shop_loop_item', 'woocommerce_template_loop_add_to_cart', 10 );
+		add_action( 'woocommerce_shop_loop_item_title', 'grifes_luxe_loop_title', 10 );
+
+		// Archive header is rendered by the theme.
+		remove_action( 'woocommerce_archive_description', 'woocommerce_taxonomy_archive_description', 10 );
+		remove_action( 'woocommerce_archive_description', 'woocommerce_product_archive_description', 10 );
+		remove_action( 'woocommerce_before_main_content', 'woocommerce_breadcrumb', 20 );
+
+		// Single product: brand (Grifes Core, prio 4) › title › price › excerpt › add to cart › meta.
+		remove_action( 'woocommerce_single_product_summary', 'woocommerce_template_single_rating', 10 );
+		add_action( 'woocommerce_single_product_summary', 'grifes_luxe_single_assurances', 35 );
+	},
+	30
+);
+
+/** Loop product title. */
+function grifes_luxe_loop_title(): void {
+	printf( '<h3 class="gl-card__title">%s</h3>', esc_html( get_the_title() ) );
+}
+
+/**
+ * Service notes under the add-to-cart button. Wording taken from the client's own pages
+ * (home, "Sobre", "Política de Trocas").
+ */
+function grifes_luxe_single_assurances(): void {
+	$items = array(
+		array( 'shield', __( 'Compra segura pelo Mercado Pago', 'grifes-luxe' ) ),
+		array( 'tag', __( 'Produtos originais, com tags e QR code interno', 'grifes-luxe' ) ),
+		array( 'return', __( 'Trocas em até 7 dias após o recebimento', 'grifes-luxe' ), grifes_luxe_page_url( 'politica-de-trocas' ) ),
+		array( 'chat', __( 'Atendimento personalizado', 'grifes-luxe' ), grifes_luxe_page_url( 'contato' ) ),
+	);
+	echo '<ul class="gl-assurances">';
+	foreach ( $items as $i ) {
+		$label = esc_html( $i[1] );
+		if ( ! empty( $i[2] ) ) {
+			$label = sprintf( '<a href="%s">%s</a>', esc_url( $i[2] ), $label );
+		}
+		printf( '<li>%s<span>%s</span></li>', grifes_luxe_icon( $i[0], 18 ), $label ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	echo '</ul>';
+}
+
+/** Grid sizes. */
+add_filter( 'loop_shop_columns', static fn() => 3 );
+add_filter( 'loop_shop_per_page', static fn() => 24 );
+add_filter(
+	'woocommerce_output_related_products_args',
+	static function ( array $args ): array {
+		$args['posts_per_page'] = 4;
+		$args['columns']        = 4;
+		return $args;
+	}
+);
+add_filter( 'woocommerce_upsell_display_args', static fn( $a ) => array_merge( $a, array( 'posts_per_page' => 4, 'columns' => 4 ) ) );
+
+/** Sale badge wording (the sale itself is the store's existing price data). */
+add_filter( 'woocommerce_sale_flash', static fn() => '<span class="gl-badge">' . esc_html__( 'Oferta', 'grifes-luxe' ) . '</span>' );
+
+/** Header cart count, refreshed by WooCommerce cart fragments. */
+add_filter(
+	'woocommerce_add_to_cart_fragments',
+	static function ( array $fragments ): array {
+		$n = grifes_luxe_cart_count();
+		$fragments['span.gl-cart-count'] = sprintf( '<span class="gl-cart-count%s">%d</span>', $n ? '' : ' is-empty', $n );
+		return $fragments;
+	}
+);
+
+/** Gallery thumbnails under the main image. */
+add_filter( 'woocommerce_single_product_carousel_options', static fn( $o ) => array_merge( $o, array( 'directionNav' => true, 'animationSpeed' => 400 ) ) );
+add_filter( 'woocommerce_gallery_thumbnail_size', static fn() => 'medium' ); // Existing size; cropped to 3:4 in CSS.
+
+/** Tabs: keep reviews (customers must still be able to write one) but drop the "(0)" counter. */
+add_filter(
+	'woocommerce_product_tabs',
+	static function ( array $tabs ): array {
+		global $product;
+		if ( isset( $tabs['reviews'] ) && $product instanceof WC_Product && 0 === $product->get_review_count() ) {
+			$tabs['reviews']['title'] = __( 'Avaliações', 'grifes-luxe' );
+		}
+		return $tabs;
+	},
+	98
+);

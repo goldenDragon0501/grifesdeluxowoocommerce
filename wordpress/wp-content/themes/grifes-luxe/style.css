@@ -1,0 +1,13 @@
+/*
+Theme Name:   Grifes Luxe
+Description:  Luxury storefront child theme for Grifes de Luxo (WooCommerce). Presentation only – all product data comes from WooCommerce. Requires the Grifes Core plugin.
+Template:     best-shop
+Version:      1.0.0
+Requires at least: 6.5
+Requires PHP: 8.1
+Author:       Grifes de Luxo
+Text Domain:  grifes-luxe
+License:      GPL-2.0-or-later
+*/
+
+/* Styles live in assets/css/main.css (enqueued by functions.php). */

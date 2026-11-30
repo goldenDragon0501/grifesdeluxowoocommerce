@@ -48,6 +48,24 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
+## Release notes — first redesign release (pending approval)
+
+**Files:** `wp-content/themes/grifes-luxe/`, `wp-content/plugins/grifes-core/` (new folders; nothing replaced).
+
+**Manual wp-admin steps (in this order):**
+1. Plugins → activate **Grifes Core**.
+2. Appearance → Themes → activate **Grifes Luxe**. (Previous theme: Blossom Woocommerce — stays installed.)
+3. Nothing else: navigation is built from existing categories/brands, no menus/widgets/image regeneration
+   needed. Do **not** run "Regenerate thumbnails".
+4. Leave WooCommerce "Coming soon" as the owner decides (the redesign doesn't change it).
+
+**Checks after activation:** home, `/shop/`, a category, a brand page, a product (size buttons), cart,
+checkout page shows Mercado Pago methods and an EnvioEcom shipping quote (do not place an order).
+
+**Rollback:** Appearance → Themes → activate **Blossom Woocommerce**; Plugins → deactivate **Grifes Core**.
+Nothing in the database was changed by the release except the active theme/plugin list, so this fully
+restores the previous storefront.
+
 ## Deployment record
 
 | Date | Release tag | Approved by | Manual steps done | Backup file | Result / rollback used |

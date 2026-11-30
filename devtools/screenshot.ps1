@@ -18,9 +18,15 @@ $sizes = @([pscustomobject]@{ Kind = 'desktop'; Width = $DesktopWidth })
 if (-not $DesktopOnly) { $sizes += [pscustomobject]@{ Kind = 'mobile'; Width = $MobileWidth } }
 foreach ($s in $sizes) {
     $file = "$out\$Name-$($s.Kind).png"
-    $argsList = @('--headless=new', '--disable-gpu', '--hide-scrollbars', "--user-data-dir=$browserProfile", '--no-first-run',
-        '--virtual-time-budget=8000', "--window-size=$($s.Width),$Height", "--screenshot=$file", $url)
-    if ($s.Kind -eq 'mobile') { $argsList = @('--force-device-scale-factor=1', '"--user-agent=Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"') + $argsList }
+    $target = $url; $winWidth = $s.Width
+    if ($s.Kind -eq 'mobile') {
+        # Headless Chrome enforces a ~500 px minimum window width, so render the page in an exact-width iframe.
+        $frame = "$Stack\tmp\mobile-frame.html"
+        [IO.File]::WriteAllText($frame, "<!doctype html><html><body style=`"margin:0;background:#888`"><iframe src=`"$url`" style=`"border:0;width:$($s.Width)px;height:$($Height)px;display:block`"></iframe></body></html>")
+        $target = 'file:///' + ($frame -replace '\\', '/'); $winWidth = 520
+    }
+    $argsList = @('--headless=new', '--disable-gpu', '--hide-scrollbars', "--user-data-dir=$browserProfile", '--no-first-run', '--allow-file-access-from-files',
+        '--virtual-time-budget=20000', '--run-all-compositor-stages-before-draw', "--window-size=$winWidth,$Height", "--screenshot=$file", $target)
     $p = Start-Process $chrome -ArgumentList $argsList -PassThru -WindowStyle Hidden
     if (-not $p.WaitForExit(90000)) { $p.Kill() }
     if (Test-Path $file) { Write-Host $file } else { Write-Warning "no screenshot for $($s[0])" }
