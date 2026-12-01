@@ -5,6 +5,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Release packaged — `release-20261201-1` (grifes-luxe 1.3.1 + grifes-core 1.2.0)
+- Owner ordered the deployment; wp-admin upload packages built in `C:\devstack\releases\` (not in the repo).
+  Not yet marked DEPLOYED – record it in docs/DEPLOYMENT.md once installed and verified.
+
 ### Changed — home intro removed from the site (grifes-luxe 1.3.1; client decision)
 - The client prefers the site to open straight into the store, with no entry screen. The intro is now **off by
   default** (`grifes_luxe_splash_enabled` defaults to `false`): no splash markup, CSS or JS is output, `?intro=1`

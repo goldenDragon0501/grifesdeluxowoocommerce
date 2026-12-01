@@ -67,7 +67,11 @@ Pick the smallest step that fixes the problem:
 > only** (`grifes_core_show_upcoming`, off on production). Publishing them requires the owner's approval:
 > add `add_filter( 'grifes_core_show_upcoming', '__return_true' );` to a site plugin only after approval.
 
-Status: waiting for the owner's approval of the final design. **Do not deploy.**
+Status: **deployment ordered by the project owner on 2026-12-01** (release `release-20261201-1`). Packages
+(wp-admin upload, outside the repo): `C:\devstack\releases\grifes-core-1.2.0.zip` (Plugins → Add New → Upload)
+and `C:\devstack\releases\grifes-luxe-1.3.1.zip` (Appearance → Themes → Add New → Upload). Built with
+`git archive --prefix=<slug>/ HEAD:<path>`; catalog-verify: CATALOG UNCHANGED. Production catalog was edited by
+the client on 2026-11-29/30 – navigation is built dynamically from live categories/brands, so no catalog sync.
 
 **Files:** `wp-content/themes/grifes-luxe/`, `wp-content/plugins/grifes-core/` (new folders; nothing replaced).
 
