@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — client review GIFs of the intro concepts (local tooling)
+- `devtools/gif/record.ps1` records frame-exact frames (headless Chrome, exact-size frame harness) of each
+  concept's full visit – 5.2 s intro, exit into the store, home components arriving, smooth scroll through the
+  home page – and `devtools/gif/make-gif.php` builds a looping animated GIF with PHP GD only (per-frame
+  palettes, changed-area cropping, merged identical frames). No extra software installed.
+- Local hooks `?local-rec=<ms>` (intro + exit frozen frame by frame) and `?local-scroll=<y>`; the hero
+  carousel holds on its first slide while recording. `splash.js`: when the local hold flag is set, the faded
+  intro layer is kept during the exit (normal visitors unaffected – verified).
+- Output (outside the repo): `C:\devstack\gif\email\` (560 px, 4.8–6.2 MB each, ~22 MB encoded together –
+  fits one Gmail message), `C:\devstack\gif\alta-qualidade\` (800 px), `email-flavia.txt` (pt-BR draft).
+- The Cloudflare client-preview tooling (`devtools/preview/`) stays available but unused; preview stopped.
+
 ### Added — home intro concepts B and C (grifes-luxe 1.3.0; local only, for client review)
 - Concepts share the brand formation, copy, controls, session rules and 5 s timeline; only the scene differs.
   Selected with the `grifes_luxe_splash_concept` filter (`vitrine` default | `editorial` | `galeria`).

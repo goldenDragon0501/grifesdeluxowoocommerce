@@ -65,6 +65,9 @@
 		window.scrollTo( 0, 0 );
 		html.classList.add( 'gl-intro-out' );
 		sp.classList.add( 'is-leaving' );
+		if ( window.glSplashHold ) { // local review tooling freezes the exit frame by frame; keep the (faded) layer
+			return;
+		}
 		setTimeout( function () {
 			html.classList.remove( 'gl-intro' );
 			if ( sp.parentNode ) {

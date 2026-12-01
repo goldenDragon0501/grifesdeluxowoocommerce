@@ -24,6 +24,44 @@ add_filter(
 	}
 );
 
+// GIF recording (devtools/gif/record.ps1):
+//   ?intro=1&local-rec=<ms>  frame at <ms> of intro (0–5200) + exit into the store (5200–7600), frozen
+//   ?intro=0&local-scroll=<y> home page scrolled to <y> px
+add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-rec', 'local-scroll' ) ) );
+add_action(
+	'wp_footer',
+	static function () {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['local-rec'] ) || isset( $_GET['local-scroll'] ) ) {
+			// Recording: hold the hero carousel on its first slide so every frame shows the same home page.
+			echo '<script>document.querySelectorAll(".gl-hero").forEach(function(h){h.classList.add("is-paused");});</script>';
+		}
+		if ( isset( $_GET['local-rec'] ) ) {
+			$ms = max( 0, (int) $_GET['local-rec'] );
+			printf(
+				'<script>window.glSplashHold=true;(function(){var T=%d,END=5200,sp=document.getElementById("gl-splash");if(!sp)return;'
+				. 'function freeze(list,t){list.forEach(function(a){a.pause();a.currentTime=t;});}'
+				. 'new MutationObserver(function(m,o){if(!sp.classList.contains("is-playing"))return;o.disconnect();'
+				. 'requestAnimationFrame(function(){var intro=sp.getAnimations({subtree:true});freeze(intro,Math.min(T,END));'
+				. 'if(T<=END){document.documentElement.setAttribute("data-rec","intro");return;}'
+				. 'var skip=sp.querySelector("[data-sp-skip]");skip.click();getComputedStyle(sp).opacity;getComputedStyle(document.querySelector(".gl-header")).opacity;'
+				. 'var exit=document.getAnimations().filter(function(a){return intro.indexOf(a)<0;});freeze(exit,T-END);'
+				. 'document.documentElement.setAttribute("data-rec","exit:"+exit.length);});'
+				. '}).observe(sp,{attributes:true,attributeFilter:["class"]});})();</script>',
+				$ms // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			);
+		}
+		if ( isset( $_GET['local-scroll'] ) ) {
+			printf(
+				'<script>window.addEventListener("load",function(){document.documentElement.style.scrollBehavior="auto";window.scrollTo(0,%d);window.dispatchEvent(new Event("scroll"));});</script>',
+				max( 0, (int) $_GET['local-scroll'] ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			);
+		}
+		// phpcs:enable
+	},
+	998
+);
+
 // ?intro=1&local-sp=<ms>: freeze the home intro at <ms> into its timeline (frame-exact screenshots).
 add_action(
 	'wp_footer',
