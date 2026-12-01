@@ -48,7 +48,14 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
-## Release notes — first redesign release (grifes-luxe 1.2.0 + grifes-core 1.2.0) — NOT APPROVED YET
+## Release notes — first redesign release (grifes-luxe 1.3.0 + grifes-core 1.2.0) — NOT APPROVED YET
+
+> 1.3.0 adds the client's crown logo (theme file, no wp-admin step) and the home intro "Vitrine Dourada".
+> The intro needs no settings and is on by default; to switch it off without a redeploy, add
+> `add_filter( 'grifes_luxe_splash_enabled', '__return_false' );` to a site plugin. It presents product #702
+> (falls back to the newest published product with a photo if #702 is unpublished).
+> Rollback for the intro alone: that filter. Do not set a Customizer logo unless the client asks (it would
+> replace the crown logo).
 
 > 1.2.0: Bolsas/Óculos "Em breve" items and the placeholder "Complete o look" panel are **local preview
 > only** (`grifes_core_show_upcoming`, off on production). Publishing them requires the owner's approval:

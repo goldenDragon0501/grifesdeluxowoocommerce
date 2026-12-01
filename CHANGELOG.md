@@ -5,6 +5,35 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — client logo + cinematic home intro "Vitrine Dourada" (grifes-luxe 1.3.0; local only)
+- **Client logo** (img/Coroa Dourada Grifes de Luxo.png) in the header and footer, replacing the temporary
+  typographic wordmark. Web versions built by `devtools/logo-build.php` (trimmed, 900 px WebP 44 KB + PNG;
+  crown-only 520 px WebP for the intro). The source file is unchanged; a Customizer logo still takes precedence.
+- **5-second intro on the home page** (`template-parts/splash.php`, `assets/css/splash.css`, `assets/js/splash.js`;
+  no external libraries). Scene: emerald atmosphere and gold light lines → a real catalog product
+  (#702 Jaqueta Moncler Boed Feminina Gola Pelo Natural — Caramelo, original photo) enters in a 3D gold arch with
+  halo rings, floor light, slow camera push and breathing → the crown draws in, "Grifes de Luxo" forms letter by
+  letter in metallic gold behind a light trail, "Moda & Sofisticação" opens → "Elegância em cada detalhe."
+  rises word by word, the description focuses in → 3D gold "Entrar na loja" with reflection pass. Live label
+  with the product's real name, brand and price. Exit: zoom + expanding gold light + crossfade; header,
+  sidebar, hero, benefits, banners and products then arrive in sequence (no reload, no white flash).
+- Fits one screen at any size (16:9 unit system; dedicated portrait composition for phones/tablets; compact
+  landscape-phone variant). Pointer parallax on desktop. Controls: Entrar na loja, Pular introdução, Rever,
+  Esc; focus stays in the intro while open; auto-enter pauses when a keyboard user tabs into the controls.
+  Reduced motion: static composition, fade only.
+- Shown once per browsing session, only when landing on the home page from outside the site; never on
+  product, cart, checkout or account pages or internal navigation. `?intro=1` replays (footer link "Ver
+  introdução"), `?intro=0` skips. Filters: `grifes_luxe_splash_enabled`, `grifes_luxe_splash_product_id`.
+- Tooling: `devtools/splash-frames.ps1` (frame-exact intro screenshots at any size, `-ReducedMotion`),
+  `?local-sp=<ms>` freeze in `devtools/local/preview.php`.
+
+### Verified
+- Frames at 1920×1080, 2560×1080, 1440×900, 1366×768, 1280×720, 844×390, 768×1024, 390×844, 360×640: whole
+  composition inside the viewport. Intro lifecycle: playing at 2.5 s with the page inert; removed and page
+  restored after the exit; `?intro=0` and the cart page show no intro.
+- No horizontal overflow at 320–1920 px; no PHP notices from theme code.
+- `catalog-verify.ps1` before and after: CATALOG UNCHANGED. No product image files touched.
+
 ### Changed — critical design revision: compact shopping dashboard (grifes-luxe 1.2.0, grifes-core 1.2.0; local only)
 - New shell: full-width 32 px announcement bar + 76 px header (wordmark · large rounded search
   "Busque por produtos, marcas ou coleções..." · Minha Conta / Favoritos / Sacola with live count), then a

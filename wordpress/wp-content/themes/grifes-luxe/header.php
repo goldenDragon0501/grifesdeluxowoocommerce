@@ -63,11 +63,7 @@ $grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'ocul
 		</button>
 
 		<a class="gl-header__logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
-			<?php if ( has_custom_logo() ) : ?>
-				<?php echo wp_get_attachment_image( (int) get_theme_mod( 'custom_logo' ), 'medium', false, array( 'class' => 'gl-header__logo-img', 'alt' => get_bloginfo( 'name' ) ) ); ?>
-			<?php else : ?>
-				<span class="gl-wordmark"><span class="gl-wordmark__main"><?php esc_html_e( 'Grifes', 'grifes-luxe' ); ?></span><span class="gl-wordmark__sub"><?php esc_html_e( 'de Luxo', 'grifes-luxe' ); ?></span></span>
-			<?php endif; ?>
+			<?php echo grifes_luxe_logo( 'gl-header__logo-img' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		</a>
 
 		<form role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>" class="gl-search">

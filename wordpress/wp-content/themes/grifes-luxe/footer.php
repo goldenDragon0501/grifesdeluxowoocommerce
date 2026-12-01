@@ -22,7 +22,7 @@ $grifes_help        = array_filter(
 <footer class="gl-footer">
 	<div class="gl-footer__grid">
 		<div class="gl-footer__brand">
-			<a class="gl-wordmark gl-wordmark--light" href="<?php echo esc_url( home_url( '/' ) ); ?>"><span class="gl-wordmark__main"><?php esc_html_e( 'Grifes', 'grifes-luxe' ); ?></span><span class="gl-wordmark__sub"><?php esc_html_e( 'de Luxo', 'grifes-luxe' ); ?></span></a>
+			<a class="gl-footer__logo" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo grifes_luxe_logo( 'gl-footer__logo-img' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 			<?php if ( get_bloginfo( 'description' ) ) : ?>
 				<p class="gl-footer__tagline"><?php bloginfo( 'description' ); ?></p>
 			<?php endif; ?>
@@ -74,6 +74,7 @@ $grifes_help        = array_filter(
 	</div>
 	<div class="gl-footer__bottom">
 		<p>&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?></p>
+		<p><a class="gl-footer__intro" href="<?php echo esc_url( add_query_arg( 'intro', '1', home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Ver introdução', 'grifes-luxe' ); ?></a></p>
 	</div>
 </footer>
 

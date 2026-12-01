@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.2.0' );
+define( 'GRIFES_LUXE_VERSION', '1.3.0' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
@@ -134,7 +134,7 @@ add_filter(
 		if ( ! is_front_page() || is_paged() || is_search() ) {
 			return $template;
 		}
-		$ignored = apply_filters( 'grifes_luxe_home_ignored_params', array( 'woo-share', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid' ) );
+		$ignored = apply_filters( 'grifes_luxe_home_ignored_params', array( 'intro', 'woo-share', 'utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid' ) );
 		if ( array_diff( array_keys( $_GET ), $ignored ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return $template;
 		}
@@ -147,6 +147,94 @@ add_filter(
 	},
 	99
 );
+
+/**
+ * Home intro ("Vitrine Dourada"): the real catalog product it presents.
+ * Default: Jaqueta Moncler Boed Feminina Gola Pelo Natural — Caramelo (#702). Falls back to the newest
+ * published product with a photo, so the intro never shows a missing or unpublished item.
+ */
+function grifes_luxe_splash_product(): ?WC_Product {
+	if ( ! function_exists( 'wc_get_product' ) ) {
+		return null;
+	}
+	$p = wc_get_product( (int) apply_filters( 'grifes_luxe_splash_product_id', 702 ) );
+	if ( $p && 'publish' === $p->get_status() && $p->is_visible() && $p->get_image_id() ) {
+		return $p;
+	}
+	foreach ( wc_get_products( array( 'status' => 'publish', 'limit' => 5, 'orderby' => 'date', 'order' => 'DESC' ) ) as $p ) {
+		if ( $p->get_image_id() && $p->is_visible() ) {
+			return $p;
+		}
+	}
+	return null;
+}
+
+/** Is the intro available on this request (the bare home page with a product to present)? */
+function grifes_luxe_splash_enabled(): bool {
+	static $on = null;
+	if ( null === $on ) {
+		$on = ! empty( $GLOBALS['grifes_luxe_is_home'] ) && apply_filters( 'grifes_luxe_splash_enabled', true ) && grifes_luxe_splash_product();
+	}
+	return $on;
+}
+
+/**
+ * Decides before first paint whether to play the intro: once per browsing session, only when the visitor
+ * lands on the home page from outside the site (product, cart, checkout and account links are never
+ * interrupted, nor is internal navigation). `?intro=1` replays it, `?intro=0` skips it.
+ * Every page marks the session as seen, so arriving on a product page and then opening the home page
+ * does not trigger it either.
+ */
+add_action(
+	'wp_head',
+	static function () {
+		$home = grifes_luxe_splash_enabled() ? 'true' : 'false';
+		echo "<script>(function(d){try{var s=window.sessionStorage,q=location.search,seen=s.getItem('glIntro');s.setItem('glIntro','1');"
+			. "var force=/[?&]intro=1(&|$)/.test(q),off=/[?&]intro=0(&|$)/.test(q),internal=!!document.referrer&&document.referrer.indexOf(location.origin)===0;"
+			. "if({$home}&&(force||(!seen&&!off&&!internal)))d.classList.add('gl-intro');}catch(e){}})(document.documentElement);</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	},
+	1
+);
+
+add_action(
+	'wp_enqueue_scripts',
+	static function () {
+		if ( ! grifes_luxe_splash_enabled() ) {
+			return;
+		}
+		$uri = get_stylesheet_directory_uri();
+		$dir = get_stylesheet_directory();
+		wp_enqueue_style( 'grifes-luxe-splash', $uri . '/assets/css/splash.css', array( 'grifes-luxe' ), GRIFES_LUXE_VERSION . '.' . filemtime( $dir . '/assets/css/splash.css' ) );
+		wp_enqueue_script( 'grifes-luxe-splash', $uri . '/assets/js/splash.js', array(), GRIFES_LUXE_VERSION . '.' . filemtime( $dir . '/assets/js/splash.js' ), array( 'strategy' => 'defer', 'in_footer' => false ) );
+	},
+	101
+);
+
+add_action(
+	'wp_body_open',
+	static function () {
+		if ( grifes_luxe_splash_enabled() ) {
+			get_template_part( 'template-parts/splash', null, array( 'product' => grifes_luxe_splash_product() ) );
+		}
+	},
+	1
+);
+
+/**
+ * Brand logo: a logo set in Appearance → Customize wins; otherwise the client's crown logo shipped with
+ * the theme (assets/img/logo-grifes.webp, built from img/ by devtools/logo-build.php).
+ */
+function grifes_luxe_logo( string $class = '' ): string {
+	if ( has_custom_logo() ) {
+		return wp_get_attachment_image( (int) get_theme_mod( 'custom_logo' ), 'medium', false, array( 'class' => trim( 'gl-logo ' . $class ), 'alt' => get_bloginfo( 'name' ) ) );
+	}
+	return sprintf(
+		'<img class="%s" src="%s" width="900" height="189" alt="%s" decoding="async">',
+		esc_attr( trim( 'gl-logo ' . $class ) ),
+		esc_url( get_stylesheet_directory_uri() . '/assets/img/logo-grifes.webp' ),
+		esc_attr( get_bloginfo( 'name' ) ? get_bloginfo( 'name' ) : 'Grifes de Luxo' )
+	);
+}
 
 /** Body classes used by the stylesheet. */
 add_filter(

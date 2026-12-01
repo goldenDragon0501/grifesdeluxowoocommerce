@@ -12,7 +12,26 @@ if ( ! defined( 'ABSPATH' ) || 'local' !== wp_get_environment_type() ) {
 add_filter( 'grifes_core_show_upcoming', '__return_true' );
 
 // Local-only query parameters must not switch the home page to the product archive.
-add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-preview', 'local-open' ) ) );
+add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-preview', 'local-open', 'local-sp' ) ) );
+
+// ?intro=1&local-sp=<ms>: freeze the home intro at <ms> into its timeline (frame-exact screenshots).
+add_action(
+	'wp_footer',
+	static function () {
+		if ( ! isset( $_GET['local-sp'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			return;
+		}
+		$ms = (int) $_GET['local-sp']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		printf(
+			'<script>window.glSplashHold=true;(function(){var sp=document.getElementById("gl-splash");if(!sp)return;'
+			. 'new MutationObserver(function(m,o){if(!sp.classList.contains("is-playing"))return;o.disconnect();'
+			. 'requestAnimationFrame(function(){var l=sp.getAnimations({subtree:true});l.forEach(function(a){a.pause();a.currentTime=%d;});sp.setAttribute("data-frozen",l.length);});'
+			. '}).observe(sp,{attributes:true,attributeFilter:["class"]});})();</script>',
+			$ms // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		);
+	},
+	999
+);
 
 // ?local-open=<id>: click the matching [data-gl-open] trigger after load (screenshots of drawers/panels).
 add_action(

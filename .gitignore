@@ -53,6 +53,12 @@ desktop.ini
 !.vscode/extensions.json
 !.vscode/settings.json
 
+# ---- Client design material (img/) -----------------------------------
+# Mock-up mood boards and alternative logos stay local; only the source of the logo in use is tracked
+# (devtools/logo-build.php builds the theme's web logos from it).
+/img/*
+!/img/Coroa Dourada Grifes de Luxo.png
+
 # ---- Dependencies / build output --------------------------------------
 node_modules/
 vendor-dev/
