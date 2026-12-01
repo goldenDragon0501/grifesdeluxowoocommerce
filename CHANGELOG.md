@@ -5,6 +5,26 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — home intro concepts B and C (grifes-luxe 1.3.0; local only, for client review)
+- Concepts share the brand formation, copy, controls, session rules and 5 s timeline; only the scene differs.
+  Selected with the `grifes_luxe_splash_concept` filter (`vitrine` default | `editorial` | `galeria`).
+  Local review: `?intro=1&local-concept=a|b|c`.
+- **B · Editorial** – a product film: letterbox bars open, a diagonal gold-edged panel reveals the product's own
+  gallery photos as camera cuts (push-in, pan, tilt, warm light leak on each cut) with a live "Em cena" label
+  and cut indicator; left-aligned editorial typography, letters track in. Default product #707 (Jaqueta Moncler
+  Feminina Pêlo Branco Boed: full view → fur-hood close-up → cuff detail; filter
+  `grifes_luxe_splash_editorial_images`). Only photos that already have the `large` size are used.
+- **C · Galeria 3D** – a ring of up to 10 real products (newest first, max 4 per category) in gold-rimmed arch
+  cards spins in from depth and keeps turning slowly over a lit floor; brand on top, invitation below,
+  letters drop in. Brand captions only where the product has a brand.
+- Portrait compositions for both; reduced motion shows the first cut / the still ring.
+- `splash-frames.ps1 -Concept a|b|c`.
+
+### Verified (concepts B and C)
+- Frames at 1920×1080, 1440×900, 1366×768, 768×1024, 390×844 inside the viewport; reduced-motion frames;
+  lifecycle (plays with page inert, removed after exit) for both; concept A unchanged.
+- No overflow 320–1920 px; no new PHP notices; `catalog-verify.ps1`: CATALOG UNCHANGED.
+
 ### Added — client logo + cinematic home intro "Vitrine Dourada" (grifes-luxe 1.3.0; local only)
 - **Client logo** (img/Coroa Dourada Grifes de Luxo.png) in the header and footer, replacing the temporary
   typographic wordmark. Web versions built by `devtools/logo-build.php` (trimmed, 900 px WebP 44 KB + PNG;

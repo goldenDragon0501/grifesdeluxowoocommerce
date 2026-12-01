@@ -54,7 +54,9 @@ Pick the smallest step that fixes the problem:
 > The intro needs no settings and is on by default; to switch it off without a redeploy, add
 > `add_filter( 'grifes_luxe_splash_enabled', '__return_false' );` to a site plugin. It presents product #702
 > (falls back to the newest published product with a photo if #702 is unpublished).
-> Rollback for the intro alone: that filter. Do not set a Customizer logo unless the client asks (it would
+> Three intro concepts exist (vitrine = default, editorial, galeria). To publish B or C after the client
+> chooses, add `add_filter( 'grifes_luxe_splash_concept', fn() => 'editorial' );` (or `'galeria'`) to a site
+> plugin – no file changes. Rollback for the intro alone: the `grifes_luxe_splash_enabled` filter. Do not set a Customizer logo unless the client asks (it would
 > replace the crown logo).
 
 > 1.2.0: Bolsas/Óculos "Em breve" items and the placeholder "Complete o look" panel are **local preview

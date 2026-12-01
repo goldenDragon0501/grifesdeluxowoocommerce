@@ -149,31 +149,107 @@ add_filter(
 );
 
 /**
- * Home intro ("Vitrine Dourada"): the real catalog product it presents.
- * Default: Jaqueta Moncler Boed Feminina Gola Pelo Natural — Caramelo (#702). Falls back to the newest
- * published product with a photo, so the intro never shows a missing or unpublished item.
+ * Home intro concepts (all use real catalog products and their original Media Library photos):
+ *   vitrine   – "Vitrine Dourada": one product in a 3D gold arch (default product #702).
+ *   editorial – "Editorial": a product film – the product's own gallery photos as camera cuts (default #707).
+ *   galeria   – "Galeria 3D": a rotating 3D ring of several catalog products.
+ * Chosen with the `grifes_luxe_splash_concept` filter (default: vitrine).
  */
-function grifes_luxe_splash_product(): ?WC_Product {
+function grifes_luxe_splash_concept(): string {
+	$c = (string) apply_filters( 'grifes_luxe_splash_concept', 'vitrine' );
+	return in_array( $c, array( 'vitrine', 'editorial', 'galeria' ), true ) ? $c : 'vitrine';
+}
+
+/** A published, visible product with a photo, or null. */
+function grifes_luxe_splash_valid( $p ): ?WC_Product {
+	$p = $p ? wc_get_product( $p ) : null;
+	return ( $p && 'publish' === $p->get_status() && $p->is_visible() && $p->get_image_id() ) ? $p : null;
+}
+
+/** Product presented by the single-product concepts; falls back to the newest valid product. */
+function grifes_luxe_splash_product( int $default_id = 702 ): ?WC_Product {
 	if ( ! function_exists( 'wc_get_product' ) ) {
 		return null;
 	}
-	$p = wc_get_product( (int) apply_filters( 'grifes_luxe_splash_product_id', 702 ) );
-	if ( $p && 'publish' === $p->get_status() && $p->is_visible() && $p->get_image_id() ) {
+	$p = grifes_luxe_splash_valid( (int) apply_filters( 'grifes_luxe_splash_product_id', $default_id, grifes_luxe_splash_concept() ) );
+	if ( $p ) {
 		return $p;
 	}
 	foreach ( wc_get_products( array( 'status' => 'publish', 'limit' => 5, 'orderby' => 'date', 'order' => 'DESC' ) ) as $p ) {
-		if ( $p->get_image_id() && $p->is_visible() ) {
+		if ( grifes_luxe_splash_valid( $p ) ) {
 			return $p;
 		}
 	}
 	return null;
 }
 
-/** Is the intro available on this request (the bare home page with a product to present)? */
+/**
+ * Everything the intro template needs for the active concept, or null when there is nothing to present.
+ *
+ * @return array{concept:string,product:?WC_Product,images:int[],products:WC_Product[]}|null
+ */
+function grifes_luxe_splash_data(): ?array {
+	static $data = false;
+	if ( false !== $data ) {
+		return $data;
+	}
+	$data    = null;
+	$concept = grifes_luxe_splash_concept();
+	if ( ! function_exists( 'wc_get_products' ) ) {
+		return $data;
+	}
+	if ( 'galeria' === $concept ) {
+		// Up to 10 products, newest first, at most 4 per category so the ring shows the range.
+		$picked = array();
+		$per    = array();
+		foreach ( wc_get_products( array( 'status' => 'publish', 'limit' => 40, 'orderby' => 'date', 'order' => 'DESC' ) ) as $p ) {
+			if ( ! grifes_luxe_splash_valid( $p ) ) {
+				continue;
+			}
+			$cat = (int) ( $p->get_category_ids()[0] ?? 0 );
+			if ( ( $per[ $cat ] ?? 0 ) >= 4 ) {
+				continue;
+			}
+			$per[ $cat ] = ( $per[ $cat ] ?? 0 ) + 1;
+			$picked[]    = $p;
+			if ( count( $picked ) >= 10 ) {
+				break;
+			}
+		}
+		if ( count( $picked ) >= 3 ) {
+			$data = array( 'concept' => $concept, 'product' => $picked[0], 'images' => array(), 'products' => $picked );
+		}
+		return $data;
+	}
+	$p = grifes_luxe_splash_product( 'editorial' === $concept ? 707 : 702 );
+	if ( ! $p ) {
+		return $data;
+	}
+	$images = array( (int) $p->get_image_id() );
+	if ( 'editorial' === $concept ) {
+		// Preferred cuts (must belong to the product's own gallery): #707 → fur-hood close-up, cuff detail.
+		$gallery   = array_map( 'intval', $p->get_gallery_image_ids() );
+		$preferred = array_map( 'intval', (array) apply_filters( 'grifes_luxe_splash_editorial_images', 707 === $p->get_id() ? array( 705, 1004 ) : array(), $p ) );
+		foreach ( array_merge( array_intersect( $preferred, $gallery ), $gallery ) as $id ) {
+			$meta = wp_get_attachment_metadata( $id );
+			// Only portrait/square photos that already have the "large" size (no regeneration ever needed).
+			if ( ! empty( $meta['sizes']['large'] ) && ( $meta['height'] ?? 0 ) >= ( $meta['width'] ?? 1 ) && ! in_array( (int) $id, $images, true ) ) {
+				$images[] = (int) $id;
+			}
+			if ( count( $images ) >= 3 ) {
+				break;
+			}
+		}
+	}
+	$data = array( 'concept' => $concept, 'product' => $p, 'images' => $images, 'products' => array( $p ) );
+	return $data;
+}
+
+/** Is the intro available on this request (the bare home page with something to present)? */
 function grifes_luxe_splash_enabled(): bool {
 	static $on = null;
 	if ( null === $on ) {
-		$on = ! empty( $GLOBALS['grifes_luxe_is_home'] ) && apply_filters( 'grifes_luxe_splash_enabled', true ) && grifes_luxe_splash_product();
+		$on = ! empty( $GLOBALS['grifes_luxe_is_home'] ) && apply_filters( 'grifes_luxe_splash_enabled', true ) && grifes_luxe_splash_data();
 	}
 	return $on;
 }
@@ -214,7 +290,7 @@ add_action(
 	'wp_body_open',
 	static function () {
 		if ( grifes_luxe_splash_enabled() ) {
-			get_template_part( 'template-parts/splash', null, array( 'product' => grifes_luxe_splash_product() ) );
+			get_template_part( 'template-parts/splash', null, grifes_luxe_splash_data() );
 		}
 	},
 	1

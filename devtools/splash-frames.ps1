@@ -8,6 +8,7 @@
 param(
     [string[]]$Sizes = @('1920x1080'),
     [int[]]$Times = @(600, 1400, 2400, 3600, 5000),
+    [ValidateSet('a', 'b', 'c')][string]$Concept = 'a',   # a = Vitrine Dourada, b = Editorial, c = Galeria 3D
     [switch]$ReducedMotion   # default: force full motion (Windows Server reports "reduce" when OS animations are off)
 )
 $motion = if ($ReducedMotion) { '--force-prefers-reduced-motion' } else { '--force-prefers-no-reduced-motion' }
@@ -20,13 +21,13 @@ $browserProfile = "$Stack\tmp\chrome-profile"
 foreach ($size in $Sizes) {
     $w, $h = $size -split 'x' | ForEach-Object { [int]$_ }
     foreach ($t in $Times) {
-        $page = "/?intro=1&local-preview=1&local-sp=$t"
+        $page = "/?intro=1&local-preview=1&local-concept=$Concept&local-sp=$t"
         if ($w -lt 520) {
             $url = "$SiteUrl/?local-frame=$w&h=$h&src=" + [uri]::EscapeDataString($page); $win = 520
         } else {
             $url = "$SiteUrl$page"; $win = $w
         }
-        $file = "$out\splash-$size-$t.png"
+        $file = "$out\splash-$Concept-$size-$t.png"
         if ($ReducedMotion) { $file = $file -replace '\.png$', '-reduced.png' }
         $p = Start-Process $chrome -ArgumentList @('--headless=new', '--hide-scrollbars', $motion, "--user-data-dir=$browserProfile", '--no-first-run',
             '--virtual-time-budget=8000', '--run-all-compositor-stages-before-draw', "--window-size=$win,$h", "--screenshot=$file", "`"$url`"") -RedirectStandardError "$Stack\tmp\chrome-stderr.log" -PassThru -WindowStyle Hidden

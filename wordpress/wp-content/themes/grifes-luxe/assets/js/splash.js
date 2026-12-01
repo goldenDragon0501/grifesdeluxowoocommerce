@@ -54,7 +54,7 @@
 			sp.style.setProperty( '--fx', ( r.left + r.width / 2 ) + 'px' );
 			sp.style.setProperty( '--fy', ( r.top + r.height / 2 ) + 'px' );
 		} else {
-			var vit = sp.querySelector( '.sp-arch' );
+			var vit = sp.querySelector( '.sp-arch, .sp-reel, .sp-ring' );
 			if ( vit ) {
 				var v = vit.getBoundingClientRect();
 				sp.style.setProperty( '--fx', ( v.left + v.width / 2 ) + 'px' );
@@ -134,7 +134,7 @@
 		sp.focus( { preventScroll: true } );
 		play();
 	}
-	var img = sp.querySelector( '.sp-arch__img' );
+	var img = sp.querySelector( '.sp-arch__img, .sp-reel__img, .sp-card__img' );
 	var waits = [];
 	if ( img && ! img.complete ) {
 		waits.push( new Promise( function ( res ) { img.addEventListener( 'load', res ); img.addEventListener( 'error', res ); } ) );

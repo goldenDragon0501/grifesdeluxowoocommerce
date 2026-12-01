@@ -12,7 +12,17 @@ if ( ! defined( 'ABSPATH' ) || 'local' !== wp_get_environment_type() ) {
 add_filter( 'grifes_core_show_upcoming', '__return_true' );
 
 // Local-only query parameters must not switch the home page to the product archive.
-add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-preview', 'local-open', 'local-sp' ) ) );
+add_filter( 'grifes_luxe_home_ignored_params', static fn( $p ) => array_merge( $p, array( 'local-preview', 'local-open', 'local-sp', 'local-concept' ) ) );
+
+// ?intro=1&local-concept=a|b|c (or vitrine|editorial|galeria): review the three intro concepts.
+add_filter(
+	'grifes_luxe_splash_concept',
+	static function ( $concept ) {
+		$map = array( 'a' => 'vitrine', 'b' => 'editorial', 'c' => 'galeria' );
+		$c   = isset( $_GET['local-concept'] ) ? sanitize_key( wp_unslash( $_GET['local-concept'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		return $map[ $c ] ?? ( in_array( $c, $map, true ) ? $c : $concept );
+	}
+);
 
 // ?intro=1&local-sp=<ms>: freeze the home intro at <ms> into its timeline (frame-exact screenshots).
 add_action(
