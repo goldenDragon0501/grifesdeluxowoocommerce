@@ -5,6 +5,29 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed — checkout: CEP autofill, classic cart/checkout, boleto removed (grifes-core 1.3.0 + grifes-luxe 1.3.2)
+Client report (2026-12-01): CEP does not fill the address; an unwanted "Boleto e lotérica" option appears.
+- **Cause (CEP):** Brazilian Market on WooCommerce 4.0.2 no longer has an address lookup (removed upstream), and
+  it declares no Cart/Checkout-block support – its CPF/número/bairro fields only work in the classic checkout.
+- **grifes-core 1.3.0 – CEP autofill** (`includes/cep.php`, `assets/js/cep.js`): on the classic checkout
+  (billing + shipping) and the cart shipping calculator, an 8-digit CEP is looked up on ViaCEP from the
+  customer's browser and fills rua, bairro, cidade, estado, then focuses "Número". Unknown CEP → message and the
+  previous CEP's address is cleared; incomplete CEP → message on leaving the field; ViaCEP offline → message,
+  manual entry. Triggers the checkout refresh so shipping is re-quoted. Filter `grifes_core_cep_autofill`.
+- **grifes-luxe 1.3.2:** luxury styling for the classic cart + checkout (cards, two-column checkout with sticky
+  order summary, select2, shipping/payment lists, mobile cart cards); header/home/footer only mention boleto
+  while the Mercado Pago "Boleto e lotérica" gateway is enabled (`grifes_luxe_offers_boleto()`).
+- **Local DB (mirrors the production changes, see DEPLOYMENT):** Mercado Pago "Boleto e lotérica" disabled
+  (only `enabled`; other settings/credentials untouched); cart/checkout pages switched to `[woocommerce_cart]` /
+  `[woocommerce_checkout]` (previous block content saved in `C:\devstack\baselines\checkout-pages-before-classic.json`);
+  shipping zone "Brasil" + EnvioEcom method added – the 2026-11-30 snapshot had **no shipping zone at all**, so
+  WooCommerce never asked EnvioEcom for a quote (likely the "cart not working" report).
+- **Local tests** (`devtools/checkout-test.ps1`, driver `devtools/local/checkout-test.php`, EnvioEcom quotes
+  simulated by `devtools/local/envioecom-mock.php` – no real API call, orders/webhooks stay blocked): valid CEPs
+  SP/BA/MG fill correctly, CEP change replaces the address, unknown and short CEPs show messages, cart calculator
+  fills city/state and quotes, totals = subtotal + chosen rate (R$ 2.615,90 / 2.632,50 / 2.651,20). Offered
+  gateways: Pix, Cartão de crédito, Mercado Pago, Mercado Parcelado. No overflow 320–1440; CATALOG UNCHANGED.
+
 ### Release packaged — `release-20261201-1` (grifes-luxe 1.3.1 + grifes-core 1.2.0)
 - Owner ordered the deployment; wp-admin upload packages built in `C:\devstack\releases\` (not in the repo).
   Not yet marked DEPLOYED – record it in docs/DEPLOYMENT.md once installed and verified.

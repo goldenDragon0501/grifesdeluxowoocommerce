@@ -49,7 +49,7 @@ $grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'ocul
 <div class="gl-announce" role="note">
 	<ul class="gl-announce__list">
 		<li><?php echo grifes_luxe_icon( 'shield', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Compra segura com Mercado Pago', 'grifes-luxe' ); ?></li>
-		<li class="gl-announce__more"><?php echo grifes_luxe_icon( 'pix', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Pix, cartão de crédito e boleto', 'grifes-luxe' ); ?></li>
+		<li class="gl-announce__more"><?php echo grifes_luxe_icon( 'pix', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html( grifes_luxe_offers_boleto() ? __( 'Pix, cartão de crédito e boleto', 'grifes-luxe' ) : __( 'Pix e cartão de crédito', 'grifes-luxe' ) ); ?></li>
 		<li class="gl-announce__more"><?php echo grifes_luxe_icon( 'return', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Trocas em até 7 dias', 'grifes-luxe' ); ?></li>
 		<li class="gl-announce__more gl-announce__wide"><?php echo grifes_luxe_icon( 'tag', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Produtos originais com tags e QR code', 'grifes-luxe' ); ?></li>
 	</ul>

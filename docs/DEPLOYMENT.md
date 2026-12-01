@@ -48,6 +48,38 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
+## Release notes — checkout fixes (grifes-core 1.3.0 + grifes-luxe 1.3.2) — `release-20261202-1`
+
+Client-authorised (2026-12-01): disable Boleto and Lotérica; fix CEP autofill. Tested locally only (see CHANGELOG).
+Packages: `C:\devstack\releases\grifes-core-1.3.0.zip`, `C:\devstack\releases\grifes-luxe-1.3.2.zip`.
+
+**Production steps (in this order; owner's admin account; no database import):**
+0. Backup (Hostinger → Backups, or All-in-One WP Migration export). Note the current state of each item below.
+1. **Payments** – WooCommerce → Configurações → Pagamentos → "Boleto e lotérica" (Mercado Pago) → switch **off**
+   → Salvar. Do not open/change credentials. Pix and Cartão de crédito stay on.
+2. **Shipping zone** – WooCommerce → Configurações → Entrega. If there is no zone covering Brasil with the
+   **EnvioEcom** method: Adicionar zona → Nome "Brasil" → Regiões "Brasil" → Adicionar método → EnvioEcom → Salvar.
+   (If a zone already exists with EnvioEcom, change nothing.)
+3. **Plugin + theme update** – Plugins → Adicionar novo → Enviar plugin → `grifes-core-1.3.0.zip` → "Substituir
+   o atual pelo enviado". Aparência → Temas → Adicionar novo → Enviar tema → `grifes-luxe-1.3.2.zip` → Substituir.
+4. **Classic cart** – Páginas → "Carrinho" → editar → select the Cart block → in the block sidebar choose
+   "Mudar para o carrinho clássico" (or delete the block and add a **Shortcode** block with `[woocommerce_cart]`)
+   → Atualizar.
+5. **Classic checkout** – Páginas → "Finalizar compra" → same, "Mudar para a finalização clássica" (or Shortcode
+   block `[woocommerce_checkout]`) → Atualizar.
+6. Purge LiteSpeed cache (if present).
+7. **Verify** (no order placed): add a product → Sacola → "Calcular frete" with a real CEP shows EnvioEcom rates;
+   Finalizar compra → type a CEP (e.g. 01310-100) → rua/bairro/cidade/estado fill, cursor in Número; CPF/Número/
+   Bairro fields visible; shipping rates appear and the total = subtotal + frete; payment list shows Pix and
+   cartão, **no boleto/lotérica**; check on a phone too.
+8. Optional: WooCommerce → Configurações → Contas e privacidade → "Política de privacidade" checkout text is in
+   English – translate if the owner wants.
+
+**Rollback:** pages → Revisões → restore the previous (block) version of Carrinho / Finalizar compra; re-enable
+"Boleto e lotérica" only if the owner asks; re-upload the previous zips (`grifes-core-1.2.0`, `grifes-luxe-1.3.1`)
+with "Substituir"; delete the "Brasil" zone only if it was created in step 2 and causes problems.
+No product, price, order or credential data is changed by this release.
+
 ## Release notes — first redesign release (grifes-luxe 1.3.1 + grifes-core 1.2.0) — NOT APPROVED YET
 
 > 1.3.1: **no home intro** – the client chose to open straight into the store. The intro is off by default and

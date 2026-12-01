@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.3.1' );
+define( 'GRIFES_LUXE_VERSION', '1.3.2' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
@@ -317,6 +317,19 @@ function grifes_luxe_logo( string $class = '' ): string {
 		esc_url( get_stylesheet_directory_uri() . '/assets/img/logo-grifes.webp' ),
 		esc_attr( get_bloginfo( 'name' ) ? get_bloginfo( 'name' ) : 'Grifes de Luxo' )
 	);
+}
+
+/**
+ * Is boleto offered? Mirrors the Mercado Pago "Boleto e lotérica" gateway switch in WooCommerce → Pagamentos,
+ * so the header, home and footer never promise a payment method the checkout doesn't offer.
+ */
+function grifes_luxe_offers_boleto(): bool {
+	static $on = null;
+	if ( null === $on ) {
+		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+		$on       = isset( $gateways['woo-mercado-pago-ticket'] ) && 'yes' === $gateways['woo-mercado-pago-ticket']->enabled;
+	}
+	return $on;
 }
 
 /** Body classes used by the stylesheet. */

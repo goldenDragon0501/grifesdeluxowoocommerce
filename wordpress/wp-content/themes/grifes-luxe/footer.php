@@ -67,7 +67,9 @@ $grifes_help        = array_filter(
 			<ul class="gl-footer__pay">
 				<li><?php echo grifes_luxe_icon( 'pix', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Pix', 'grifes-luxe' ); ?></li>
 				<li><?php echo grifes_luxe_icon( 'card', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Cartão de crédito', 'grifes-luxe' ); ?></li>
+				<?php if ( grifes_luxe_offers_boleto() ) : ?>
 				<li><?php echo grifes_luxe_icon( 'tag', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Boleto', 'grifes-luxe' ); ?></li>
+				<?php endif; ?>
 				<li><?php echo grifes_luxe_icon( 'shield', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Mercado Pago', 'grifes-luxe' ); ?></li>
 			</ul>
 		</div>
