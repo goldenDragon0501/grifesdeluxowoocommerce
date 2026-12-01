@@ -48,7 +48,11 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
-## Release notes — first redesign release (grifes-luxe 1.3.0 + grifes-core 1.2.0) — NOT APPROVED YET
+## Release notes — first redesign release (grifes-luxe 1.3.1 + grifes-core 1.2.0) — NOT APPROVED YET
+
+> 1.3.1: **no home intro** – the client chose to open straight into the store. The intro is off by default and
+> nothing of it is output; the 1.3.0 notes below about the intro apply only if it is ever re-enabled with
+> `add_filter( 'grifes_luxe_splash_enabled', '__return_true' );`. Do not enable it without the client's request.
 
 > 1.3.0 adds the client's crown logo (theme file, no wp-admin step) and the home intro "Vitrine Dourada".
 > The intro needs no settings and is on by default; to switch it off without a redeploy, add

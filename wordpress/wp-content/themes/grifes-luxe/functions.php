@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.3.0' );
+define( 'GRIFES_LUXE_VERSION', '1.3.1' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
@@ -245,11 +245,15 @@ function grifes_luxe_splash_data(): ?array {
 	return $data;
 }
 
-/** Is the intro available on this request (the bare home page with something to present)? */
+/**
+ * Is the intro available on this request (the bare home page with something to present)?
+ * OFF by default: the client prefers the site to open straight into the store (no entry screen).
+ * Re-enable with `add_filter( 'grifes_luxe_splash_enabled', '__return_true' );`.
+ */
 function grifes_luxe_splash_enabled(): bool {
 	static $on = null;
 	if ( null === $on ) {
-		$on = ! empty( $GLOBALS['grifes_luxe_is_home'] ) && apply_filters( 'grifes_luxe_splash_enabled', true ) && grifes_luxe_splash_data();
+		$on = ! empty( $GLOBALS['grifes_luxe_is_home'] ) && apply_filters( 'grifes_luxe_splash_enabled', false ) && grifes_luxe_splash_data();
 	}
 	return $on;
 }
@@ -264,6 +268,9 @@ function grifes_luxe_splash_enabled(): bool {
 add_action(
 	'wp_head',
 	static function () {
+		if ( ! apply_filters( 'grifes_luxe_splash_enabled', false ) ) {
+			return; // intro switched off site-wide (default): nothing to decide.
+		}
 		$home = grifes_luxe_splash_enabled() ? 'true' : 'false';
 		echo "<script>(function(d){try{var s=window.sessionStorage,q=location.search,seen=s.getItem('glIntro');s.setItem('glIntro','1');"
 			. "var force=/[?&]intro=1(&|$)/.test(q),off=/[?&]intro=0(&|$)/.test(q),internal=!!document.referrer&&document.referrer.indexOf(location.origin)===0;"

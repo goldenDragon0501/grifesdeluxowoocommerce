@@ -73,9 +73,7 @@ $grifes_help        = array_filter(
 		</div>
 	</div>
 	<div class="gl-footer__bottom">
-		<p>&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?></p>
-		<p><a class="gl-footer__intro" href="<?php echo esc_url( add_query_arg( 'intro', '1', home_url( '/' ) ) ); ?>"><?php esc_html_e( 'Ver introdução', 'grifes-luxe' ); ?></a></p>
-	</div>
+		<p>&copy; <?php echo esc_html( wp_date( 'Y' ) ); ?> <?php bloginfo( 'name' ); ?></p>	</div>
 </footer>
 
 <aside class="gl-favs" id="gl-favs" aria-label="<?php esc_attr_e( 'Favoritos', 'grifes-luxe' ); ?>" hidden>

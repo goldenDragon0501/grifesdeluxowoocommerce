@@ -5,6 +5,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Changed — home intro removed from the site (grifes-luxe 1.3.1; client decision)
+- The client prefers the site to open straight into the store, with no entry screen. The intro is now **off by
+  default** (`grifes_luxe_splash_enabled` defaults to `false`): no splash markup, CSS or JS is output, `?intro=1`
+  does nothing, and the footer link "Ver introdução" is removed. The intro code stays dormant in the theme;
+  re-enable only on request with `add_filter( 'grifes_luxe_splash_enabled', '__return_true' );`.
+- `devtools/gif/record.ps1`: `-Suffix` option (mobile recordings, e.g. `-Width 390 -Height 844 -Suffix '-celular'`).
+
 ### Added — client review GIFs of the intro concepts (local tooling)
 - `devtools/gif/record.ps1` records frame-exact frames (headless Chrome, exact-size frame harness) of each
   concept's full visit – 5.2 s intro, exit into the store, home components arriving, smooth scroll through the

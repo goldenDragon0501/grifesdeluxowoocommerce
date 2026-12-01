@@ -11,8 +11,10 @@
 param(
     [string[]]$Concepts = @('a', 'b', 'c'),
     [int]$Width = 1280, [int]$Height = 720, [int]$GifWidth = 800,
-    [int]$Fps = 10, [int]$ScrollTo = 520, [int]$Parallel = 6
+    [int]$Fps = 10, [int]$ScrollTo = 520, [int]$Parallel = 6,
+    [string]$Suffix = ''          # e.g. '-celular' -> grifes-abertura-a-celular.gif
 )
+# Mobile: .\devtools\gif\record.ps1 -Width 390 -Height 844 -GifWidth 360 -ScrollTo 1100 -Suffix '-celular'
 # Every frame is rendered inside the exact-size iframe harness (devtools/local/responsive-frame.php):
 # headless screenshots ignore window scrolling, but scrolling inside the frame is captured.
 function Get-FrameUrl([string]$page) { "$SiteUrl/?local-preview=1&local-frame=$Width&h=$Height&src=" + [uri]::EscapeDataString($page) }
@@ -62,6 +64,6 @@ foreach ($c in $Concepts) {
     foreach ($f in ($sf | Select-Object -Skip 1)) { $list += "$($f.FullName)|$([int]($step / 10))" }
     $list[-1] = ($list[-1] -replace '\|\d+$', '|160')                       # final hold
     $listFile = "$dir\frames.txt"; $list | Set-Content -Encoding ascii $listFile
-    $gif = "$base\grifes-abertura-$c.gif"
+    $gif = "$base\grifes-abertura-$c$Suffix.gif"
     & $Php -d memory_limit=2048M "$PSScriptRoot\make-gif.php" $listFile $gif $GifWidth
 }
