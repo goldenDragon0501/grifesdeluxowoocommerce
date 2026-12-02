@@ -1,4 +1,4 @@
-<#
+﻿<#
   Grifes de Luxo - WhatsApp channel media collector (native WhatsApp Web "Download"; free tools only).
 
   Precondition: the channel's media viewer is open in the authenticated WhatsApp Web tab (Chrome, maximised,
@@ -25,7 +25,12 @@ param(
     [string]$Root = 'C:\devstack\catalog',
     [switch]$GoToNewest,
     [switch]$OnlyCurrentAlbum,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$OpenChannel,      # open the channel from the chat list (OCR), scroll to the newest post, open its first photo
+    [switch]$SaveShots,        # save a small screenshot of every item visited (inventory / review)
+    [switch]$ImagesOnly,       # skip videos/GIFs (detected on screen BEFORE any Download click)
+    [switch]$OldestFirst,      # walk older -> newer from the oldest loaded media (use after load-history.ps1)
+    [datetime]$Until           # with -OldestFirst: stop after posts newer than this
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\walib.ps1"
@@ -53,7 +58,7 @@ $manifest = New-Object Collections.ArrayList
 if (Test-Path $manifestPath) { Import-Csv $manifestPath | ForEach-Object { [void]$manifest.Add($_) } }
 $doneKeys = @{}; $shaSeen = @{}
 foreach ($r in $manifest) {
-    if ($r.status -in 'ok', 'duplicate') { $doneKeys[$r.item_key] = $true }
+    if ($r.status -in 'ok', 'duplicate') { $doneKeys[$r.item_key] = $true }   # 'skipped-video' rows are re-checked on every run
     if ($r.status -eq 'ok' -and $r.sha256) { $shaSeen[$r.sha256] = $r.stored_filename }
 }
 function Add-ManifestRow($row) {
@@ -141,6 +146,39 @@ function Wait-Pause {
     }
 }
 
+# The media viewer is open when its header shows a post date ("... at h:mm AM/PM"). Checked before every click
+# inside the viewer, so a closed viewer (e.g. someone used the PC) never receives clicks meant for it.
+function Assert-ViewerOpen {
+    Assert-WaForeground
+    $h = Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]
+    if (-not (ConvertFrom-WaDate $h)) { throw "media viewer is not open (header read '$($h -replace '\s+', ' ')') - stopped for safety" }
+}
+function Save-ItemShot([string]$key) {
+    $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height; $g = [Drawing.Graphics]::FromImage($bmp)
+    $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $g.Dispose()
+    $sm = New-Object Drawing.Bitmap 640, 400; $g = [Drawing.Graphics]::FromImage($sm); $g.DrawImage($bmp, 0, 0, 640, 400); $g.Dispose(); $bmp.Dispose()
+    $d = Join-Path $dirRep 'inventory'; New-Item -ItemType Directory -Force $d | Out-Null
+    $sm.Save((Join-Path $d (($key -replace '[#/]', '_') + '.png'))); $sm.Dispose()
+}
+function Open-ChannelViewer {
+    Assert-WaForeground
+    $h0 = Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]
+    if ($h0 -match 'Grifes' -and (ConvertFrom-WaDate $h0)) { return }   # the channel's media viewer is already open
+    # 1) channel row in the chat list (OCR for the channel name; only that row is clicked)
+    $w = Find-ScreenWord -Word 'Grifes' -X 70 -Y 240 -W 500 -H 460
+    if (-not $w) { throw 'channel "Grifes de Luxo" not found in the chat list' }
+    Invoke-Click ($w.X + 60) $w.Y; Start-Sleep -Seconds 2
+    $hdr = Read-ScreenText -X 640 -Y 95 -W 450 -H 40
+    if ($hdr -notmatch 'Grifes') { throw "the opened conversation is not the channel ('$hdr')" }
+    # 2) newest post: scroll the conversation to the bottom
+    for ($i = 0; $i -lt 40; $i++) { Invoke-Wheel 925 450 -15; Start-Sleep -Milliseconds 250 }
+    Start-Sleep -Seconds 1.5
+    # 3) open the newest post's first photo and confirm the viewer shows a post date
+    Invoke-Click 805 321; Start-Sleep -Seconds 3; Move-Mouse 640 745
+    Assert-ViewerOpen
+}
+
 # ---------------------------------------------------------------- download one item
 function Get-DownloadSet { @(Get-ChildItem -LiteralPath $downloads -File -ErrorAction SilentlyContinue | ForEach-Object FullName) }
 function Wait-NewDownload($before, [int]$timeoutSec) {
@@ -160,11 +198,13 @@ function Wait-NewDownload($before, [int]$timeoutSec) {
 }
 function Invoke-NativeDownload([string]$key) {
     # 1) toolbar download icon (single posts / videos), only where it matches the saved icon
+    Assert-ViewerOpen
     foreach ($x in $L.ToolbarIcons) {
         if (Test-Template $tplDownload $x $L.Menu[1]) { Invoke-Click $x $L.Menu[1]; return 'toolbar' }
     }
     # 2) three-dot menu -> the item OCR reads as "Download" (album items); two attempts, longer wait on the second
     foreach ($wait in 900, 1800) {
+        Assert-ViewerOpen
         Invoke-Click $L.Menu[0] $L.Menu[1]; Start-Sleep -Milliseconds $wait
         $w = Find-ScreenWord -Word 'Download' -X $L.MenuArea[0] -Y $L.MenuArea[1] -W $L.MenuArea[2] -H $L.MenuArea[3]
         if ($w) { Invoke-Click $w.X $w.Y; return 'menu' }
@@ -193,45 +233,55 @@ function Get-FilenameTimestamp([string]$name) {
     return [datetime]::ParseExact("$($m.Groups[1].Value) $($m.Groups[2].Value):$($m.Groups[3].Value):$($m.Groups[4].Value) $($m.Groups[5].Value)", 'yyyy-MM-dd h:mm:ss tt', [Globalization.CultureInfo]::InvariantCulture)
 }
 
+
+# ---------------------------------------------------------------- image / video detection (BEFORE any click)
+$tplZoom = Join-Path $Root 'scripts\tpl-zoomin.png'
+# Photos have zoom icons in the viewer toolbar (single-post layout x=953, album layout x=1049); videos and GIFs
+# have none. Read from the screen only - nothing is clicked to find out.
+# The zoom icons only appear once the photo has finished loading, so a photo still loading looks like a video:
+# wait up to 10 s for a zoom icon (any toolbar position) before calling an item a video.
+function Test-IsImageItem([int]$waitSec = 10) {
+    $sw2 = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        foreach ($x in 857, 905, 953, 1001, 1049, 1097) { if (Test-Template $tplZoom $x $L.Menu[1] 45) { return $true } }
+        Start-Sleep -Milliseconds 500
+    } while ($sw2.Elapsed.TotalSeconds -lt $waitSec)
+    return $false
+}
+function Move-ToNewest {
+    # Press "next" until neither the post/counter nor the image changes in 3 consecutive tries.
+    $still = 0
+    for ($i = 0; $i -lt 600 -and $still -lt 3; $i++) {
+        if (Test-EmergencyStop) { throw 'EMERGENCY STOP' }
+        $before = (Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]) + (Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3])
+        Assert-ViewerOpen
+        Invoke-Click $L.Next[0] $L.Next[1]; Move-Mouse 640 745; Start-Sleep -Milliseconds (1200 + 600 * $still)
+        $after = (Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]) + (Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3])
+        if ($after -eq $before) { $still++ } else { $still = 0 }
+    }
+    Start-Sleep -Milliseconds 800
+    $n = Get-ItemInfo
+    if ($n) { Write-Log "At the newest item: posted $($n.Posted.ToString('yyyy-MM-dd HH:mm'))" } else { Write-Log 'At the newest item.' }
+}
+
 # ---------------------------------------------------------------- main loop
-$stats = @{ ok = 0; dup = 0; fail = 0; skipped = 0; items = 0 }
+$stats = @{ ok = 0; dup = 0; fail = 0; skipped = 0; items = 0; videos = 0; recoveries = 0 }
+$albumsSeen = @{}; $postDates = New-Object Collections.ArrayList; $inaccessible = New-Object Collections.ArrayList
+$lossAt = @{}; $script:lastKey = ''
 $stopReason = ''
 $sw = [Diagnostics.Stopwatch]::StartNew()
-Write-Log "Collector start. Boundary: posts on/after $($boundary.ToString('yyyy-MM-dd')). Batch limit: $MaxDownloads. DryRun: $DryRun. Manifest rows: $($manifest.Count)"
-try {
-    if (-not (Show-WaWindow)) { throw 'WhatsApp window could not be brought to the front' }
-    Move-Mouse 640 745; Start-Sleep -Milliseconds 500
-    if ($GoToNewest) {
-        # Press "next" until neither the post/counter nor the image changes in 3 consecutive tries.
-        $still = 0
-        for ($i = 0; $i -lt 400 -and $still -lt 3; $i++) {
-            if (Test-EmergencyStop) { throw 'EMERGENCY STOP' }
-            $before = (Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]) + (Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3])
-            Invoke-Click $L.Next[0] $L.Next[1]; Move-Mouse 640 745; Start-Sleep -Milliseconds (1200 + 600 * $still)
-            $after = (Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]) + (Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3])
-            if ($after -eq $before) { $still++ } else { $still = 0 }
-        }
-        Start-Sleep -Milliseconds 800
-        $n = Get-ItemInfo
-        if ($n) { Write-Log "At the newest item: $($n.Key) posted $($n.Posted.ToString('yyyy-MM-dd HH:mm'))" } else { Write-Log 'At the newest item.' }
-    }
-    $firstAlbum = $null
-    while ($true) {
-        Wait-Pause
-        if (Test-EmergencyStop) { throw 'EMERGENCY STOP' }
-        $info = Get-ItemInfo
-        if (-not $info) { $stopReason = 'could not read the post date (OCR) - stopped for safety'; break }
-        $stats.items++
-        if (-not $firstAlbum) { $firstAlbum = $info.AlbumId }
-        if ($OnlyCurrentAlbum -and $info.AlbumId -ne $firstAlbum) { $stopReason = "album $firstAlbum complete"; break }
-        if ($info.Posted -lt $boundary) { $stopReason = "date boundary reached ($($info.Posted.ToString('yyyy-MM-dd HH:mm')) is older than $($boundary.ToString('yyyy-MM-dd')))"; break }
+Write-Log "Collector start. Boundary: posts on/after $($boundary.ToString('yyyy-MM-dd')). Batch limit: $MaxDownloads. ImagesOnly: $ImagesOnly. DryRun: $DryRun. Manifest rows: $($manifest.Count)"
 
-        if ($doneKeys.ContainsKey($info.Key)) {
-            $stats.skipped++; Write-Log "skip  $($info.Key) (already in manifest)"
-        } elseif ($DryRun) {
-            Write-Log "dry   $($info.Key) posted $($info.Posted.ToString('yyyy-MM-dd HH:mm'))"
+function Invoke-ItemDownload($info) {
+        if ($ImagesOnly -and -not (Test-IsImageItem)) {
+            $stats.videos++
+            Add-ManifestRow @{ item_key = $info.Key; album_id = $info.AlbumId; album_index = $info.Index; album_count = $info.Count
+                publication_datetime = $info.Posted.ToString('yyyy-MM-ddTHH:mm'); date_source = 'viewer header (OCR)'; media_type = 'video'
+                status = 'skipped-video'; note = 'no zoom control in the viewer = video/GIF; nothing clicked' }
+            $doneKeys[$info.Key] = $true
+            Write-Log "video $($info.Key) - skipped (detected before any click)"
         } else {
-            if ($stats.ok -ge $MaxDownloads) { $stopReason = "batch limit of $MaxDownloads downloads reached"; break }
+            if ($stats.ok -ge $MaxDownloads) { return "batch limit of $MaxDownloads downloads reached" }
             $t = [Diagnostics.Stopwatch]::StartNew()
             $before = Get-DownloadSet
             $how = Invoke-NativeDownload $info.Key
@@ -254,15 +304,20 @@ try {
                     $row.sha256 = $sha; $row.media_type = $chk.type; $row.resolution = $chk.res
                     $ts = Get-FilenameTimestamp $f.Name
                     if ($ts) { $row.publication_datetime = $ts.ToString('yyyy-MM-ddTHH:mm:ss'); $row.date_source = 'WhatsApp filename (exact)' }
-                    if (-not $chk.ok) {
-                        $stats.fail++; $row.status = 'failed'; $row.note = 'file failed verification (not a valid image/video)'
+                    if ($ImagesOnly -and $chk.type -ne 'image') {
+                        # safety net: not an image after all -> not kept
+                        Remove-Item -LiteralPath $f.FullName; $stats.videos++; $row.status = 'skipped-video'; $row.note = "downloaded file was $($row.file_type) - deleted (images only)"
+                        Write-Log "video $($info.Key) - file was $($row.file_type), deleted"
+                    } elseif (-not $chk.ok) {
+                        $stats.fail++; $row.status = 'failed'; $row.note = 'file failed verification (not a valid image)'
                         $bad = Join-Path $dirRep ('rejected-' + $f.Name); Move-Item -LiteralPath $f.FullName -Destination $bad -Force; $row.local_path = $bad
                         Write-Log "FAIL  $($info.Key) - verification failed ($($f.Name))"
                     } elseif ($shaSeen.ContainsKey($sha)) {
                         $stats.dup++; $row.status = 'duplicate'; $row.note = "same SHA-256 as $($shaSeen[$sha])"
                         Remove-Item -LiteralPath $f.FullName; Write-Log "dup   $($info.Key) = $($shaSeen[$sha]) (discarded)"
                     } else {
-                        $stored = '{0}_{1:D2}of{2:D2}_{3}{4}' -f $info.AlbumId, $info.Index, $info.Count, $sha.Substring(0, 10), $f.Extension.ToLower()
+                        $idxTxt = if ($info.Count) { '{0:D2}of{1:D2}' -f $info.Index, $info.Count } else { 's{0:D2}' -f $info.Index }
+                        $stored = '{0}_{1}_{2}{3}' -f $info.AlbumId, $idxTxt, $sha.Substring(0, 10), $f.Extension.ToLower()
                         $dest = Join-Path $(if ($chk.type -eq 'video') { $dirVid } else { $dirImg }) $stored
                         Move-Item -LiteralPath $f.FullName -Destination $dest
                         $row.stored_filename = $stored; $row.local_path = $dest; $row.status = 'ok'; $row.note = "via $how"
@@ -275,16 +330,135 @@ try {
             }
             [pscustomobject]@{ last_item = $info.Key; posted = $info.Posted.ToString('s'); updated = (Get-Date).ToString('s') } | ConvertTo-Json | Out-File -Encoding utf8 $statePath
         }
-        if ($OnlyCurrentAlbum -and $info.Index -eq 1) { $stopReason = "album $firstAlbum complete (reached item 1 of $($info.Count))"; break }
+}
+
+# Walks OLDER -> NEWER (viewer "next") from the item that is open: items before the boundary are passed without
+# any click, items from the boundary up to -Until are collected (images only), stops after -Until or at the newest.
+# Keys use an "n" ordinal (oldest-first) so they never collide with the newest-first keys; overlaps with media
+# collected by a newest-first pass are caught by the SHA-256 check.
+function Invoke-WalkNewer {
+    $ord = @{}
+    while ($true) {
+        Wait-Pause
+        if (Test-EmergencyStop) { throw 'EMERGENCY STOP' }
+        $info = Get-ItemInfo
+        if (-not $info) { throw 'VIEWER_LOST: post date not readable' }
+        if ($info.Counter -notmatch '\d+\s*(?:of|0f|ot)\s*\d+') {
+            $ord[$info.AlbumId] = 1 + [int]$ord[$info.AlbumId]
+            $info.Index = $ord[$info.AlbumId]; $info.Count = 0; $info.Key = "$($info.AlbumId)#n$($info.Index)"
+        }
+        $script:lastKey = $info.Key
+        $stats.items++
+        if ($Until -and $info.Posted -gt $Until) { return "reached $($Until.ToString('yyyy-MM-dd HH:mm')) (collected from there on by the newest-first passes)" }
+        if ($info.Posted -lt $boundary) {
+            Write-Log "pass  $($info.Key) posted $($info.Posted.ToString('yyyy-MM-dd HH:mm')) (before the boundary)"
+        } else {
+            $albumsSeen[$info.AlbumId] = $true; [void]$postDates.Add($info.Posted)
+            if ($doneKeys.ContainsKey($info.Key)) { $stats.skipped++; Write-Log "skip  $($info.Key) (already in manifest)" }
+            elseif ($DryRun) { Write-Log ("dry   {0} posted {1} {2}" -f $info.Key, $info.Posted.ToString('yyyy-MM-dd HH:mm'), $(if (Test-IsImageItem) { 'image' } else { 'VIDEO/GIF' })) }
+            else {
+                if ($stats.ok -ge $MaxDownloads) { return "batch limit of $MaxDownloads downloads reached" }
+                Invoke-ItemDownload $info | Out-Null
+            }
+        }
+        $sig = (Get-RegionHash $L.Image) + $info.Header + $info.Counter
+        Assert-ViewerOpen
+        Invoke-Click $L.Next[0] $L.Next[1]; Move-Mouse 640 745; Start-Sleep -Milliseconds 1500
+        $c2 = Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3]
+        $h2 = Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]
+        if (((Get-RegionHash $L.Image) + $h2 + $c2) -eq $sig) { return 'newest item reached' }
+    }
+}
+function Move-ToOldestLoaded {
+    # From the open viewer, press "previous" until nothing changes (oldest media WhatsApp Web has loaded).
+    $still = 0
+    for ($i = 0; $i -lt 800 -and $still -lt 3; $i++) {
+        if (Test-EmergencyStop) { throw 'EMERGENCY STOP' }
+        $before = (Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]) + (Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3])
+        Assert-ViewerOpen
+        Invoke-Click $L.Prev[0] $L.Prev[1]; Move-Mouse 640 745; Start-Sleep -Milliseconds (900 + 600 * $still)
+        $after = (Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]) + (Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3])
+        if ($after -eq $before) { $still++ } else { $still = 0 }
+        $d = ConvertFrom-WaDate $after
+        if ($d -and $d -lt $boundary) { break }   # far enough: just before the 15-day boundary
+    }
+    $n = Get-ItemInfo
+    if ($n) { Write-Log "Start point: posted $($n.Posted.ToString('yyyy-MM-dd HH:mm')) (oldest loaded, or just before the boundary)" }
+}
+# Walks newest -> older. Returns the stop reason; throws VIEWER_LOST when the viewer closed under us.
+function Invoke-Walk {
+    $ord = @{}             # posts without a counter (separate photos in the same minute): ordinal from the newest
+    $firstAlbum = $null
+    while ($true) {
+        Wait-Pause
+        if (Test-EmergencyStop) { throw 'EMERGENCY STOP' }
+        $info = Get-ItemInfo
+        if (-not $info) { throw 'VIEWER_LOST: post date not readable' }
+        if ($info.Counter -notmatch '\d+\s*(?:of|0f|ot)\s*\d+') {
+            $ord[$info.AlbumId] = 1 + [int]$ord[$info.AlbumId]
+            $info.Index = $ord[$info.AlbumId]; $info.Count = 0; $info.Key = "$($info.AlbumId)#s$($info.Index)"
+        }
+        $script:lastKey = $info.Key
+        $stats.items++
+        $albumsSeen[$info.AlbumId] = $true
+        if (-not $firstAlbum) { $firstAlbum = $info.AlbumId }
+        if ($OnlyCurrentAlbum -and $info.AlbumId -ne $firstAlbum) { return "album $firstAlbum complete" }
+        if ($info.Posted -lt $boundary) { $albumsSeen.Remove($info.AlbumId); return "date boundary reached ($($info.Posted.ToString('yyyy-MM-dd HH:mm')) is older than $($boundary.ToString('yyyy-MM-dd')))" }
+        [void]$postDates.Add($info.Posted)
+
+        if ($doneKeys.ContainsKey($info.Key)) {
+            $stats.skipped++; Write-Log "skip  $($info.Key) (already in manifest)"
+        } elseif ($DryRun) {
+            Write-Log ("dry   {0} posted {1} {2}" -f $info.Key, $info.Posted.ToString('yyyy-MM-dd HH:mm'), $(if (Test-IsImageItem) { 'image' } else { 'VIDEO/GIF' }))
+            if ($SaveShots) { Save-ItemShot $info.Key }
+        } else {
+            if ($stats.ok -ge $MaxDownloads) { return "batch limit of $MaxDownloads downloads reached" }
+            Invoke-ItemDownload $info | Out-Null
+        }
+        if ($OnlyCurrentAlbum -and $info.Count -and $info.Index -eq 1) { return "album $firstAlbum complete (reached item 1 of $($info.Count))" }
         # previous (older) item; stop when nothing changes (start of the channel)
         $sig = (Get-RegionHash $L.Image) + $info.Header + $info.Counter
+        Assert-ViewerOpen
         Invoke-Click $L.Prev[0] $L.Prev[1]; Move-Mouse 640 745; Start-Sleep -Milliseconds 1500
         $c2 = Read-ScreenText -X $L.Counter[0] -Y $L.Counter[1] -W $L.Counter[2] -H $L.Counter[3]
         $h2 = Read-ScreenText -X $L.Header[0] -Y $L.Header[1] -W $L.Header[2] -H $L.Header[3]
-        if (((Get-RegionHash $L.Image) + $h2 + $c2) -eq $sig) { $stopReason = 'start of the channel reached'; break }
+        if (((Get-RegionHash $L.Image) + $h2 + $c2) -eq $sig) { return 'start of the channel reached' }
+    }
+}
+
+try {
+    Assert-WaForeground
+    Move-Mouse 640 745; Start-Sleep -Milliseconds 500
+    for ($attempt = 0; ; $attempt++) {
+        try {
+            if ($OldestFirst) {
+                if ($attempt -gt 0) { throw 'viewer closed during an oldest-first walk - reload history and run again' }
+                Move-ToOldestLoaded; $postDates.Clear(); $albumsSeen.Clear(); $stopReason = Invoke-WalkNewer; break
+            }
+            if ($OpenChannel -or $attempt -gt 0) { Open-ChannelViewer; Write-Log 'Channel media viewer open.' }
+            if ($GoToNewest -or $attempt -gt 0) { Move-ToNewest }
+            $postDates.Clear(); $albumsSeen.Clear()
+            $stopReason = Invoke-Walk
+            break
+        } catch {
+            $msg = $_.Exception.Message
+            if ($msg -notmatch 'VIEWER_LOST|media viewer is not open') { throw }
+            $lossAt[$script:lastKey] = 1 + [int]$lossAt[$script:lastKey]
+            if ($lossAt[$script:lastKey] -ge 2) {
+                [void]$inaccessible.Add($script:lastKey)
+                $stopReason = "the viewer closes repeatedly after item $($script:lastKey) - stopped there (reported as inaccessible)"; break
+            }
+            if ($attempt -ge 6) { $stopReason = "viewer closed too often - stopped"; break }
+            $stats.recoveries++
+            Write-Log "viewer closed after $($script:lastKey) - reopening from the newest post (recovery $($stats.recoveries))"
+            Start-Sleep -Seconds 2
+        }
     }
 } catch {
     $stopReason = "STOPPED: $($_.Exception.Message)"
 }
 $sw.Stop()
-Write-Log ("Collector end: {0}. Items seen {1}, downloaded {2}, duplicates {3}, failed {4}, skipped (already had) {5}, {6:N1} s" -f $stopReason, $stats.items, $stats.ok, $stats.dup, $stats.fail, $stats.skipped, $sw.Elapsed.TotalSeconds)
+$range = if ($postDates.Count) { '{0} .. {1}' -f ($postDates | Measure-Object -Minimum).Minimum.ToString('yyyy-MM-dd HH:mm'), ($postDates | Measure-Object -Maximum).Maximum.ToString('yyyy-MM-dd HH:mm') } else { '-' }
+Write-Log ("Collector end: {0}." -f $stopReason)
+Write-Log ("  items seen {0} | images downloaded {1} | videos skipped {2} | duplicates {3} | failed {4} | already had {5} | posts/albums {6} | dates {7} | recoveries {8} | inaccessible: {9} | {10:N1} s" -f `
+    $stats.items, $stats.ok, $stats.videos, $stats.dup, $stats.fail, $stats.skipped, $albumsSeen.Count, $range, $stats.recoveries, ($(if ($inaccessible.Count) { $inaccessible -join ', ' } else { 'none' })), $sw.Elapsed.TotalSeconds)

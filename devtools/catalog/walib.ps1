@@ -15,7 +15,36 @@ public static class WaNative {
 }
 '@
 }
-function Get-WaWindow { Get-Process chrome | Where-Object { $_.MainWindowTitle -like '*WhatsApp*' -or $_.MainWindowTitle -like 'Grifes de Luxo*' } | Select-Object -First 1 }
+if (-not ('WaWindows' -as [type])) {
+Add-Type @'
+using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
+public static class WaWindows {
+  delegate bool EnumProc(IntPtr h, IntPtr p);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr p);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  public static IntPtr Find(string needle) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows((h, p) => {
+      if (!IsWindowVisible(h)) return true;
+      var c = new StringBuilder(64); GetClassName(h, c, 64); if (c.ToString() != "Chrome_WidgetWin_1") return true;
+      var t = new StringBuilder(512); GetWindowText(h, t, 512);
+      if (t.ToString().IndexOf(needle, StringComparison.OrdinalIgnoreCase) >= 0 && t.ToString().EndsWith("Google Chrome")) { found = h; return false; }
+      return true; }, IntPtr.Zero);
+    return found;
+  }
+}
+'@
+}
+# Any visible Chrome window whose ACTIVE tab is WhatsApp (works when WhatsApp has its own window, too).
+function Get-WaWindow {
+    foreach ($needle in 'WhatsApp', 'Grifes de Luxo') {
+        $h = [WaWindows]::Find($needle)
+        if ($h -ne [IntPtr]::Zero) { return [pscustomobject]@{ MainWindowHandle = $h } }
+    }
+    return $null
+}
 function Show-WaWindow {
     $p = Get-WaWindow; if (-not $p) { throw 'WhatsApp Web window not found' }
     $h = $p.MainWindowHandle
