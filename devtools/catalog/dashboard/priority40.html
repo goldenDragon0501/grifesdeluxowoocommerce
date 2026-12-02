@@ -88,6 +88,7 @@ h3:first-child { margin-top: 0; }
 <body>
 <header>
   <div class="logo">Grifes de Luxo<small>Inspeção manual de bolsas · prioridade 40</small></div>
+  <button class="btn" id="fillAll" title="Preenche os espaços vazios de todos os produtos com as fotos mais semelhantes (sugestões a confirmar)">Preencher todos</button>
   <button class="btn" id="undo">Desfazer</button>
   <button class="btn" id="expJson">Backup JSON</button>
   <button class="btn" id="expCsv">Exportar CSV</button>
@@ -153,8 +154,29 @@ h3:first-child { margin-top: 0; }
     var here = p.slots.indexOf(imgId);
     if (here >= 0) { p.slots[here] = p.slots[slot]; }
     p.slots[slot] = imgId; if (p.status === 'aprovado') { p.status = 'rascunho'; }
+    if (p.auto) { delete p.auto[imgId]; }       // chosen by the reviewer: no longer an AI suggestion
     return true;
   }
+  /* Fill empty slots with the photos most similar to the product's existing photos (DINOv2 + SigLIP + post
+     sequence, precomputed top-20 per photo). Free photos only. Every filled photo is marked as an AI suggestion
+     with its similarity; weak matches are flagged - the reviewer confirms they show the SAME bag. */
+  var WEAK = 0.70;
+  function suggestFill(p) {
+    var have = p.slots.filter(Boolean); if (!have.length || have.length === 3) { return 0; }
+    var score = {};
+    have.forEach(function (id) { (D.similar[id] || []).forEach(function (x) { var c = x[0]; if (have.indexOf(c) >= 0) { return; }
+      score[c] = (score[c] || 0) + x[1] / have.length; }); });
+    var ranked = Object.keys(score).filter(function (c) { return !owner(c, p.id); }).sort(function (a, b) { return score[b] - score[a]; });
+    var n = 0; p.auto = p.auto || {};
+    for (var k = 0; k < 3; k++) {
+      if (p.slots[k] || !ranked.length) { continue; }
+      var c = ranked.shift(); p.slots[k] = c; p.auto[c] = Math.round(score[c] * 1000) / 1000; n++;
+    }
+    if (n) { p.checks = {}; if (p.status === 'aprovado') { p.status = 'rascunho'; } }
+    return n;
+  }
+  function fillAll() { var t = 0, prods = 0; S.products.forEach(function (p) { if (p.status !== 'rejeitado') { var n = suggestFill(p); t += n; if (n) { prods++; } } }); return { photos: t, products: prods }; }
+  if (!S.autofill1) { var r0 = fillAll(); S.autofill1 = true; persist(); setTimeout(function () { if (r0.photos) { toast(r0.photos + ' fotos semelhantes sugeridas em ' + r0.products + ' produtos — confirme cada uma.'); } }, 600); }
 
   /* ---------------- filters ---------------- */
   function brandOf(i) { return i.brand_read.length ? i.brand_read[0] : null; }
@@ -269,12 +291,15 @@ h3:first-child { margin-top: 0; }
         '<label>Cor<input data-fld="colour" value="' + esc(p.colour) + '"></label></div>' +
         '<h3>Fotos (clique no espaço para ativá-lo)</h3><div class="slots">' + SLOT.map(function (lab, k) {
           var id = p.slots[k];
+          var au = id && p.auto && p.auto[id] != null ? p.auto[id] : null;
           return '<div class="slot' + (U.slot === k ? ' active' : '') + '" data-slot="' + k + '"><div class="lab">' + lab + '</div>' +
             (id ? '<img src="' + thumb(id) + '" alt="" data-zoom="' + id + '">' : '<div class="none">Vazio — ative e use "→" numa foto</div>') +
+            (au != null ? '<div class="badge ' + (au < WEAK ? 'b-bad' : 'b-warn') + '" style="display:block;border-radius:0;text-align:center">Sugerida pela IA · ' + Math.round(au * 100) + '%' + (au < WEAK ? ' — pode ser outra bolsa' : ' — confirmar') + '</div>' : '') +
             '<div class="st">' + (k > 0 ? '<button class="btn dk sm" data-act="sl" data-k="' + k + '">◀</button>' : '') + (k < 2 ? '<button class="btn dk sm" data-act="sr" data-k="' + k + '">▶</button>' : '') +
             (id ? '<button class="btn dk sm" data-act="srm" data-k="' + k + '">Remover</button><button class="btn dk sm" data-act="ssim" data-k="' + k + '">Semelhantes</button>' : '') + '</div></div>';
         }).join('') + '</div>' +
         '<div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn dk sm" data-act="compare"' + (p.slots.filter(Boolean).length ? '' : ' disabled') + '>Comparar lado a lado</button>' +
+        '<button class="btn dk sm" data-act="fill"' + (p.slots.filter(Boolean).length && !complete(p) ? '' : ' disabled title="Precisa de ao menos 1 foto e de um espaço vazio"') + '>Preencher com fotos semelhantes</button>' +
         (complete(p) ? '<span class="badge b-ok">3 fotos</span>' : '<span class="badge b-bad">Incompleto: ' + p.slots.filter(Boolean).length + '/3</span>') + '</div>' +
         '<h3>Checklist de revisão visual</h3><div class="checks">' + CHECKS.map(function (c) { return '<label><input type="checkbox" data-chk="' + c[0] + '"' + (p.checks[c[0]] ? ' checked' : '') + '>' + c[1] + '</label>'; }).join('') + '</div>' +
         '<h3>Requisitos separados</h3><div class="f">' +
@@ -341,13 +366,15 @@ h3:first-child { margin-top: 0; }
     if (!p) { hist.pop(); return; }
     var k2 = +a.dataset.k;
     if (act === 'sl' || act === 'sr') { var j = act === 'sl' ? k2 - 1 : k2 + 1, tmp = p.slots[k2]; p.slots[k2] = p.slots[j]; p.slots[j] = tmp; return commit(); }
-    if (act === 'srm') { p.slots[k2] = null; if (p.status === 'aprovado') { p.status = 'rascunho'; } return commit(); }
+    if (act === 'srm') { if (p.auto) { delete p.auto[p.slots[k2]]; } p.slots[k2] = null; if (p.status === 'aprovado') { p.status = 'rascunho'; } return commit(); }
+    if (act === 'fill') { var nf = suggestFill(p); if (!nf) { hist.pop(); toast('Nenhuma foto livre semelhante encontrada.'); return; } return commit(nf + ' foto(s) semelhante(s) sugerida(s) — confirme que é a mesma bolsa.'); }
     if (act === 'ssim') { hist.pop(); U.focus = p.slots[k2]; U.tab = 'similar'; renderCenter(); return; }
     if (act === 'approve') { if (!canApprove(p)) { hist.pop(); return; } p.status = p.status === 'aprovado' ? 'rascunho' : 'aprovado'; return commit(p.status === 'aprovado' ? 'Produto aprovado' : ''); }
     if (act === 'reject') { p.status = p.status === 'rejeitado' ? 'rascunho' : 'rejeitado'; return commit(); }
     if (act === 'delete') { if (p.status === 'aprovado') { hist.pop(); toast('Reabra o produto antes de excluir.'); return; } S.products = S.products.filter(function (x) { return x.id !== p.id; }); U.cur = S.products.length ? S.products[0].id : null; return commit('Produto excluído (Desfazer disponível)'); }
     hist.pop();
   });
+  $('#fillAll').onclick = function () { snap(); var r = fillAll(); if (!r.photos) { hist.pop(); toast('Todos os produtos já estão completos (ou sem fotos livres semelhantes).'); return; } commit(r.photos + ' fotos sugeridas em ' + r.products + ' produtos — confirme cada uma.'); };
   $('#undo').onclick = function () { if (!hist.length) { toast('Nada para desfazer'); return; } S = JSON.parse(hist.pop()); if (U.cur && !prod(U.cur)) { U.cur = S.products.length ? S.products[0].id : null; } commit('Correção desfeita'); };
 
   /* panel resize */
@@ -388,7 +415,8 @@ h3:first-child { margin-top: 0; }
   function dl(name, text, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); }
   function exportable() {
     return S.products.map(function (p) { return { id: p.id, brand: p.brand, model: p.model, colour: p.colour, status: p.status, checks: p.checks, supplier: p.supplier, stock: p.stock, price: p.price, authenticity: p.auth, notes: p.notes,
-      photos: p.slots.map(function (id, k) { return id ? { slot: ['01-frente', '02-lateral-verso', '03-detalhe-interior'][k], image_id: id, file: IMG[id].file, sha256: IMG[id].sha256, published: IMG[id].published, post: IMG[id].post } : null; }) }; });
+      photos: p.slots.map(function (id, k) { return id ? { slot: ['01-frente', '02-lateral-verso', '03-detalhe-interior'][k], image_id: id, file: IMG[id].file, sha256: IMG[id].sha256, published: IMG[id].published, post: IMG[id].post,
+        ai_suggested_similarity: p.auto && p.auto[id] != null ? p.auto[id] : null } : null; }) }; });
   }
   $('#expJson').onclick = function () { dl('backup-inspecao-prioridade40.json', JSON.stringify(S, null, 2), 'application/json'); };
   $('#expFolder').onclick = function () { dl('priority40-manual.json', JSON.stringify({ exported: new Date().toISOString(), products: exportable() }, null, 2), 'application/json'); toast('Arquivo baixado. O script grava as pastas em priority-40\\Manual.'); };

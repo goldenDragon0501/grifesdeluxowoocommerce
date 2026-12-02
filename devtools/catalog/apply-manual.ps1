@@ -30,7 +30,8 @@ foreach ($p in $data.products) {
         if (-not (Test-Path -LiteralPath $src)) { $problems += "$($p.id): missing $($ph.file)"; continue }
         if ((Get-FileHash -LiteralPath $src -Algorithm SHA256).Hash -ne $ph.sha256) { $problems += "$($p.id): SHA-256 mismatch $($ph.file)"; continue }
         New-Item -ItemType HardLink -Path (Join-Path $d "$($ph.slot).jpg") -Target $src | Out-Null; $links++
-        $photos += [pscustomobject]@{ slot = $ph.slot; image_id = $ph.image_id; original_file = $ph.file; original_path = $src; sha256 = $ph.sha256; published = $ph.published; post = $ph.post }
+        $photos += [pscustomobject]@{ slot = $ph.slot; image_id = $ph.image_id; original_file = $ph.file; original_path = $src; sha256 = $ph.sha256; published = $ph.published; post = $ph.post
+            ai_suggested_similarity = $ph.ai_suggested_similarity; selection = $(if ($null -ne $ph.ai_suggested_similarity) { 'sugerida pela IA (confirmar)' } else { 'escolhida na revisão' }) }
     }
     $missing = @('01-frente', '02-lateral-verso', '03-detalhe-interior') | Where-Object { $photos.slot -notcontains $_ }
     [pscustomobject][ordered]@{ product_id = $p.id; brand = $p.brand; model = $p.model; model_note = 'informado manualmente; vazio = não confirmado'; colour = $p.colour
