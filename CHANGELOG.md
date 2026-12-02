@@ -5,6 +5,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed — mobile cart flow + first-attempt CEP autofill (grifes-core 1.3.3 + grifes-luxe 1.3.3; local, NOT deployed)
+Client report (mobile): CEP did not autofill on the first checkout attempt (worked on the second); after adding
+a product a "semi-transparent screen" stayed instead of going to the cart.
+- Root cause 1 (reproduced on production, slow 3G, fresh session): cep.js is deferred - a CEP typed (or
+  browser-autofilled) before it initialised was never looked up; on the 2nd attempt assets are cached, so it
+  worked. Root cause 2 (found while testing): WooCommerce core address-i18n.js re-sorts the address rows on
+  start-up (`rows.detach().appendTo()`), which drops the focus from a CEP field being typed in (phone keyboard
+  closes, digits lost). Not cache: production pages are DYNAMIC/MISS; checkout redirects an empty cart to /cart/.
+- cep.js: start-up scan of CEP fields (typed early / autofill / saved CEP without street -> lookup; saved address
+  kept); a CEP different from the loaded one is looked up on "change" too (iOS autofill); focus restored (microtask)
+  and digits typed in the instant without focus are kept, only during start-up and never after a user tap.
+- Root cause 3: the "added to cart" notice button used WooCommerce's default grey button with the theme's ivory
+  text -> looked disabled/transparent. No overlay, scroll lock or JS error was found after adding (checked in every
+  run). Theme: notice buttons in the theme's emerald style, full width on phones, labelled "Ir para a sacola".
+- grifes-core includes/cart-flow.php: optional direct redirect to the cart after adding on phones
+  (`grifes_core_mobile_cart_redirect`, OFF until the owner approves); the store-wide WooCommerce setting untouched.
+- Tests (`devtools/mobile-flow-test.ps1`, fresh profile per run, real touch taps + key presses, CEP typed as soon
+  as the field exists): 12/12 mobile runs (320, 390, 430 x3; 390 slow-3G x3), 768 1/1, 1440 3/4 (the miss was a
+  tap that landed during page load - field never focused, harness); redirect option mobile ON / desktop unaffected;
+  CEP regression suite 60/60; CATALOG UNCHANGED (168).
+
 ### Fixed — CEP lookup is no longer a single point of failure (grifes-core 1.3.2; supersedes 1.3.1) — **DEPLOYED 2026-12-02**
 - Lookup chain: ViaCEP (5 s) → BrasilAPI (6 s, independent) when ViaCEP fails or says unknown → manual entry
   when both are unavailable (neutral note, not blocked; prefilled address of the previous CEP cleared).

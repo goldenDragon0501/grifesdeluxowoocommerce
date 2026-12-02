@@ -318,10 +318,41 @@
 			} );
 		} );
 	}
-	if ( 'loading' === document.readyState ) {
-		document.addEventListener( 'DOMContentLoaded', adoptPrefilled );
-	} else {
+	/*
+	 * Start-up scan. The script is deferred, so on a slow phone the customer can type the CEP (or the browser can
+	 * autofill it) BEFORE these listeners exist; those keystrokes are never seen again. So on start every CEP field
+	 * is evaluated once:
+	 *   - value differs from what the server rendered (typed early / browser autofill) -> handled like typing;
+	 *   - value is the server-rendered (saved) CEP but the street is still empty -> look it up to fill the gaps;
+	 *   - saved CEP with a saved address -> adopted as is (see adoptPrefilled), nothing rewritten.
+	 */
+	function startupScan() {
+		GROUPS.forEach( function ( g ) {
+			var pc = el( g.postcode );
+			if ( ! pc || ! isBrazil( g ) ) {
+				return;
+			}
+			var cep = digits( pc.value );
+			var typedEarly = pc.value !== pc.defaultValue;
+			var street = el( g.street );
+			if ( typedEarly ) {
+				onInput( { type: 'input', target: pc } );
+				if ( cep.length && 8 !== cep.length && document.activeElement !== pc ) {
+					onInput( { type: 'focusout', target: pc } ); // already left the field: show the "incomplete" note
+				}
+			} else if ( 8 === cep.length && street && ! street.value ) {
+				onInput( { type: 'input', target: pc } );
+			}
+		} );
+	}
+	function start() {
 		adoptPrefilled();
+		startupScan();
+	}
+	if ( 'loading' === document.readyState ) {
+		document.addEventListener( 'DOMContentLoaded', start );
+	} else {
+		start();
 	}
 
 	function onInput( e ) {
@@ -334,10 +365,12 @@
 		var cep = digits( e.target.value );
 		var leaving = 'focusout' === e.type || 'blur' === e.type;
 		if ( 8 === cep.length ) {
-			if ( 'initial' === s.status && 'input' !== e.type ) {
-				s.cep = cep; // pre-filled (saved) address: only real typing triggers a lookup that rewrites it
+			if ( 'initial' === s.status && 'input' !== e.type && e.target.value === e.target.defaultValue ) {
+				s.cep = cep; // the saved CEP the page loaded with: tabbing through must not rewrite the saved address
 				return;
 			}
+			// (A CEP that differs from the loaded one - typed, or browser autofill that only fires "change", as
+			// mobile Safari can - is looked up.)
 			var retry = 'manual' === s.status && 'input' === e.type;
 			if ( cep !== s.cep || retry || 'short' === s.status || 'empty' === s.status ) {
 				lookup( g, cep );
@@ -414,6 +447,57 @@
 			}
 		}
 		syncHidden();
+	}, true );
+
+	/*
+	 * WooCommerce core (address-i18n.js) re-sorts the address rows when the checkout starts:
+	 * rows.detach().appendTo( wrapper ). A CEP field the customer is ALREADY typing in loses focus (on a phone the
+	 * keyboard closes and the next digits are lost). If a CEP field loses focus during start-up without the customer
+	 * touching anything, give it the focus back with the cursor at the end.
+	 */
+	var bootUntil = Date.now() + 6000;
+	var lastPointer = 0;
+	[ 'pointerdown', 'touchstart', 'mousedown' ].forEach( function ( ev ) {
+		document.addEventListener( ev, function () { lastPointer = Date.now(); }, { capture: true, passive: true } );
+	} );
+	var lostField = null; // CEP field that lost focus to the start-up re-sort, until it has the focus again
+	function nobodyFocused() {
+		var a = document.activeElement;
+		return ! a || a === document.body || a === document.documentElement;
+	}
+	function restoreFocus() {
+		var f = lostField && el( lostField.id );
+		if ( f && f.isConnected && nobodyFocused() ) {
+			f.focus( { preventScroll: true } );
+			try { var n = f.value.length; f.setSelectionRange( n, n ); } catch ( x ) { /* type=tel etc. */ }
+		}
+		if ( ! f || document.activeElement === f ) {
+			lostField = null;
+		}
+	}
+	document.addEventListener( 'focusout', function ( e ) {
+		var t = e.target;
+		if ( ! t || ! byPostcode[ t.id ] || e.relatedTarget || Date.now() > bootUntil || Date.now() - lastPointer < 400 ) {
+			return;
+		}
+		lostField = t;
+		// Microtask: runs right after WooCommerce has re-inserted the rows (same task), before the next keystroke.
+		Promise.resolve().then( restoreFocus );
+		setTimeout( restoreFocus, 0 ); // fallback
+	}, true );
+	// A digit typed in the instant the field had no focus is put into the field instead of being lost.
+	document.addEventListener( 'keydown', function ( e ) {
+		if ( ! lostField || ! nobodyFocused() || ! /^\d$/.test( e.key ) ) {
+			return;
+		}
+		var f = el( lostField.id );
+		if ( ! f ) {
+			return;
+		}
+		e.preventDefault();
+		f.value = f.value + e.key;
+		f.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		restoreFocus();
 	}, true );
 
 	// Delegated: the cart shipping calculator and checkout fields are re-rendered by WooCommerce via AJAX.

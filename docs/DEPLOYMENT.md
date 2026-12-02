@@ -48,6 +48,17 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
+## Release notes — mobile cart flow + first-attempt CEP (grifes-core 1.3.3 + grifes-luxe 1.3.3) — `release-20261202-4` — NOT APPROVED YET
+
+Packages: `C:\devstack\releases\grifes-core-1.3.3.zip`, `C:\devstack\releases\grifes-luxe-1.3.3.zip`. Code only:
+no settings, pages, products, prices, payment or EnvioEcom changes. Mobile direct-to-cart redirect is included but
+OFF (needs the owner's approval; enabling it is a one-line change in a rebuilt package, no wp-admin setting).
+**Steps:** backup → Plugins → Enviar plugin → `grifes-core-1.3.3.zip` → "Substituir o atual pelo enviado" →
+Aparência → Temas → Enviar tema → `grifes-luxe-1.3.3.zip` → "Substituir" → purge cache (if any) → verify:
+`.\devtools\mobile-flow-test.ps1 -Live -Runs 3 -Network slow3g` and `.\devtools\cep-transition-test.ps1 -Live`
+(no order is ever placed) + a real phone: add a product → "Ir para a sacola" → checkout → type the CEP at once.
+**Rollback:** re-upload `grifes-core-1.3.2.zip` and `grifes-luxe-1.3.2.zip` with "Substituir".
+
 ## Release notes — CEP validation + lookup fallback (grifes-core 1.3.2) — `release-20261202-3` — DEPLOYED 2026-12-02
 
 Supersedes 1.3.1 (`release-20261202-2`, never deployed). Package: `C:\devstack\releases\grifes-core-1.3.2.zip`

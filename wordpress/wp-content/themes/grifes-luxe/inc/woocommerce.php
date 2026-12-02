@@ -104,3 +104,23 @@ add_filter(
 	},
 	98
 );
+
+/**
+ * "Added to cart" notice: one obvious next step. WooCommerce's own "Ver carrinho" link is restyled by the
+ * stylesheet (WooCommerce's default grey button made it look disabled/transparent on the light notice) and
+ * relabelled "Ir para a sacola" to match the header ("Sacola"). Text and link come from WooCommerce itself.
+ */
+add_filter(
+	'wc_add_to_cart_message_html',
+	static function ( $message ) {
+		return preg_replace_callback(
+			'#<a([^>]*)class="([^"]*\bwc-forward\b[^"]*)"([^>]*)>(.*?)</a>#s',
+			static function ( $m ) {
+				return '<a' . $m[1] . 'class="' . $m[2] . ' gl-goto-cart"' . $m[3] . '>' . esc_html__( 'Ir para a sacola', 'grifes-luxe' ) . '</a>';
+			},
+			(string) $message,
+			1
+		);
+	},
+	20
+);

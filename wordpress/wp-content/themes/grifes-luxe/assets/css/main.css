@@ -491,6 +491,19 @@ a.gl-cat:hover .gl-cat__media img { transform: scale(1.06); }
 .gl .woocommerce-message, .gl .woocommerce-info, .gl .woocommerce-error, .gl .wc-block-components-notice-banner { list-style: none; margin: 0 0 18px; padding: 14px 18px; border: 1px solid var(--gl-line-2); border-left: 3px solid var(--gl-gold); border-radius: var(--gl-radius-sm); background: #fff; color: var(--gl-text); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .gl .woocommerce-error { border-left-color: var(--gl-wine); }
 .gl .woocommerce-message::before, .gl .woocommerce-info::before, .gl .woocommerce-error::before { display: none; }
+/* Notice action buttons ("Ir para a sacola", "Ver carrinho", "Continuar comprando"): WooCommerce's default
+   grey button (.woocommerce a.button) beat the theme colours and left ivory text on lilac - it looked disabled. */
+.gl .woocommerce-message a.button, .gl .woocommerce-info a.button, .gl .woocommerce-error a.button, .gl .woocommerce-message .wc-forward {
+	order: 2; background: var(--gl-emerald) !important; border: 1px solid var(--gl-emerald) !important; color: var(--gl-ivory) !important;
+	opacity: 1 !important; min-height: 42px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center;
+	font-size: 12px; letter-spacing: .1em; text-transform: uppercase; border-radius: var(--gl-radius-sm); text-decoration: none; float: none; margin: 0;
+}
+.gl .woocommerce-message a.button:hover, .gl .woocommerce-message a.button:focus-visible, .gl .woocommerce-info a.button:hover, .gl .woocommerce-error a.button:hover {
+	background: var(--gl-emerald-2) !important; border-color: var(--gl-emerald-2) !important; color: var(--gl-ivory) !important;
+}
+@media (max-width: 767px) {
+	.gl .woocommerce-message a.button, .gl .woocommerce-message .wc-forward { width: 100%; min-height: 46px; }
+}
 
 /* Single product */
 .gl-single { padding: 16px var(--gl-pad) 44px; }

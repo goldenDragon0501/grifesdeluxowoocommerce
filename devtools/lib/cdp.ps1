@@ -83,6 +83,60 @@ function Save-Shot([string]$file, [int]$w, [switch]$Viewport) {
     Write-Host "  screenshot: $file"
 }
 
+# Runs $js in every new document before the page's own scripts (e.g. error collectors).
+function Add-InitScript([string]$js) { Send-Cdp 'Page.enable' @{} | Out-Null; Send-Cdp 'Page.addScriptToEvaluateOnNewDocument' @{ source = $js } | Out-Null }
+# Network throttling: $netProfile = 'none' | 'slow3g' | 'fast3g'
+function Set-Network([string]$netProfile) {
+    Send-Cdp 'Network.enable' @{} | Out-Null
+    $p = switch ($netProfile) {
+        'slow3g' { @{ offline = $false; latency = 400; downloadThroughput = 50000; uploadThroughput = 50000 } }
+        'fast3g' { @{ offline = $false; latency = 150; downloadThroughput = 200000; uploadThroughput = 90000 } }
+        default { @{ offline = $false; latency = 0; downloadThroughput = -1; uploadThroughput = -1 } }
+    }
+    Send-Cdp 'Network.emulateNetworkConditions' $p | Out-Null
+}
+# Real touch tap (touchStart/touchEnd) on the centre of the first element matching $selector (scrolled into view).
+function Invoke-Tap([string]$selector) {
+    $sel = $selector.Replace("'", "\'")
+    # Instant scroll (the theme uses smooth scrolling) and wait until the element stops moving before tapping.
+    $pos = Invoke-Js @"
+(async () => {
+  const e = [...document.querySelectorAll('$sel')].find(x => x.offsetParent !== null) || document.querySelector('$sel');
+  if (!e) return '';
+  e.scrollIntoView({ block: 'center', behavior: 'instant' });
+  let last = '';
+  for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 60)); const r = e.getBoundingClientRect(); const k = Math.round(r.top) + ',' + Math.round(r.left); if (k === last) break; last = k; }
+  const r = e.getBoundingClientRect();
+  return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+})()
+"@
+    if (-not $pos) { return $false }
+    $pos = $pos | ConvertFrom-Json
+    $pt = @(@{ x = [math]::Round($pos.x); y = [math]::Round($pos.y) })
+    Send-Cdp 'Input.dispatchTouchEvent' @{ type = 'touchStart'; touchPoints = $pt } | Out-Null
+    Start-Sleep -Milliseconds 60
+    Send-Cdp 'Input.dispatchTouchEvent' @{ type = 'touchEnd'; touchPoints = @() } | Out-Null
+    return $true
+}
+# Real key presses (keyDown with text -> keypress/input like a phone keyboard), one character at a time.
+function Send-Keys([string]$text, [int]$delayMs = 90) {
+    foreach ($ch in $text.ToCharArray()) {
+        $s = [string]$ch; $code = if ($s -match '\d') { "Digit$s" } else { '' }
+        Send-Cdp 'Input.dispatchKeyEvent' @{ type = 'keyDown'; key = $s; code = $code; text = $s; unmodifiedText = $s; windowsVirtualKeyCode = [int][char]$s } | Out-Null
+        Send-Cdp 'Input.dispatchKeyEvent' @{ type = 'keyUp'; key = $s; code = $code; windowsVirtualKeyCode = [int][char]$s } | Out-Null
+        Start-Sleep -Milliseconds $delayMs
+    }
+}
+# Waits until document.readyState is at least $state ('interactive' | 'complete'), or the timeout.
+function Wait-Ready([string]$state = 'complete', [int]$timeoutSec = 60) {
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    while ($sw.Elapsed.TotalSeconds -lt $timeoutSec) {
+        try { $rs = Invoke-Js 'document.readyState'; if ($rs -eq 'complete' -or ($state -eq 'interactive' -and $rs -eq 'interactive')) { return $true } } catch {}
+        Start-Sleep -Milliseconds 250
+    }
+    return $false
+}
+
 function ConvertFrom-Brl([string]$s) {
     $m = [regex]::Match([string]$s, 'R\$\s*([\d\.]+,\d{2})'); if (-not $m.Success) { return $null }
     return [decimal](($m.Groups[1].Value -replace '\.', '') -replace ',', '.')
