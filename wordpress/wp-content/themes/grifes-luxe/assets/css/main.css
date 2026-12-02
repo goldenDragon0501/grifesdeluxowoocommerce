@@ -772,3 +772,17 @@ a.gl-cat:hover .gl-cat__media img { transform: scale(1.06); }
 .gl-footer__bottom { padding: 14px var(--gl-pad); border-top: 1px solid var(--gl-line-dark); font-size: 12px; color: rgba(250, 247, 239, .55); text-align: center; }
 .gl-footer__bottom p { margin: 0; }
 .gl-footer__bottom { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
+/* Phones (single-column footer, < 600px): the whole block centred - logo, tagline, section titles, links and
+   the payment rows (icon + label kept together, each row centred). Tablet/desktop columns unchanged. */
+@media (max-width: 599px) {
+	.gl-footer__grid { justify-items: center; text-align: center; gap: 30px; padding: 40px var(--gl-pad) 30px; }
+	.gl-footer__brand { display: flex; flex-direction: column; align-items: center; }
+	.gl-footer__tagline { margin-left: auto; margin-right: auto; }
+	.gl-footer__col { width: 100%; max-width: 320px; }
+	.gl-footer__title { margin-bottom: 14px; }
+	.gl-footer__title::after { content: ""; display: block; width: 28px; height: 1px; margin: 10px auto 0; background: var(--gl-gold); opacity: .55; }
+	.gl-footer li { margin-bottom: 9px; }
+	.gl-footer__pay { display: flex; flex-direction: column; align-items: center; }
+	.gl-footer__pay li { justify-content: center; }
+	.gl-footer__bottom { padding: 16px var(--gl-pad) 18px; }
+}

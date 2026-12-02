@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Changed — mobile footer centred (grifes-luxe 1.3.4; local, awaiting the owner's review, NOT deployed)
+- Phones (< 600px, single-column footer): logo, tagline, Coleção / Marcas / Atendimento / Pagamento titles and
+  links, payment rows (icon + label together, each row centred) and the copyright are centred; short gold rule
+  under each title. Tablet/desktop (>= 600px) unchanged. Checked at 320/375/390/430 (left = right margins, icons
+  vertically centred, no horizontal overflow) and 600/768/1440 (unchanged). Not part of release-20261202-4.
+
+### 1.3.3 release update — mobile cart redirect ON (owner-approved); "no default customer location" rejected
+- Rebuilt grifes-core-1.3.3.zip with the redirect on (desktop unchanged). Pre-deployment snapshot
+  (devtools/live/snapshot.ps1): production grifes-core 1.3.2 / grifes-luxe 1.3.2, rollback zips byte-identical
+  to the served files, 77 settings, catalog fingerprint 162 items.
+- Tested locally before applying: WooCommerce "Sem localização padrão" leaves the checkout country empty ->
+  no shipping rates. Not applied to production (approval was conditional on checkout staying correct).
+
 ### Fixed — mobile cart flow + first-attempt CEP autofill (grifes-core 1.3.3 + grifes-luxe 1.3.3; local, NOT deployed)
 Client report (mobile): CEP did not autofill on the first checkout attempt (worked on the second); after adding
 a product a "semi-transparent screen" stayed instead of going to the cart.
