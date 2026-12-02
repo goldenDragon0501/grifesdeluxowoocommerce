@@ -92,3 +92,14 @@ vendor-dev/
 !/wordpress/wp-content/plugins/
 /wordpress/wp-content/plugins/*
 !/wordpress/wp-content/plugins/grifes-core/
+
+# Catalog collection: only source code and docs are committed (media, manifests, screenshots stay in C:\devstack\catalog)
+devtools/catalog/**/*.jpg
+devtools/catalog/**/*.jpeg
+devtools/catalog/**/*.png
+devtools/catalog/**/*.webp
+devtools/catalog/**/*.mp4
+devtools/catalog/**/*.mov
+devtools/catalog/**/*.csv
+devtools/catalog/**/*.json
+!devtools/catalog/**/*.schema.json
