@@ -27,10 +27,14 @@ function Invoke-Api([string]$method, [string]$path, $body = $null) {
         $p.Body = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $body -Depth 6 -Compress))
         $p.ContentType = 'application/json; charset=utf-8'
     }
-    $r = Invoke-WebRequest @p
+    try { $r = Invoke-WebRequest @p } catch { throw "$method $path failed: $($_.Exception.Message)" }
     # PS 5.1 decodes as ISO-8859-1 without a charset; re-read the raw bytes as UTF-8.
     $text = [Text.Encoding]::UTF8.GetString($r.RawContentStream.ToArray())
-    return $text | ConvertFrom-Json
+    # PS 5.1 ConvertFrom-Json rejects empty property names ("": ...), which some plugin settings/meta contain.
+    $text = [regex]::Replace($text, '([{,]\s*)"":', '$1"_empty_key":')
+    # Assign first: PS 5.1 ConvertFrom-Json emits a JSON array as ONE object; `return $obj` unrolls it.
+    $obj = $text | ConvertFrom-Json
+    return $obj
 }
 
 # --- access check

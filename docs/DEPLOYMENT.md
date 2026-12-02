@@ -61,6 +61,14 @@ fix it. `devtools/live/checkout-fix.ps1` (application password in `C:\devstack\s
 and applies: classic pages, boleto off, Brasil zone + EnvioEcom, shipping locations re-enabled, PT privacy text.
 Virtual flags are only reported (product data is the owner's).
 
+**Authenticated read-only inspection 2026-12-02 11:12** (`checkout-fix.ps1` without `-Apply`; backup
+`C:\devstack\backups\live-20261202-111241\state-before.json`) corrects the cause: shipping locations = '' (all
+countries – NOT disabled), no Virtual products/variations. The live store has **no shipping zone with any
+method** (only the default "Locais não cobertos…" zone, empty), and `WC_Cart::needs_shipping()` returns false when
+`wc_get_shipping_method_count()` is 0. EnvioEcom 1.0.10 is active and registered as a method; store postcode is set.
+Installed: grifes-core 1.2.0, grifes-luxe 1.3.1. Boleto e lotérica already disabled. Plan: cart #8 + checkout #9 →
+shortcodes, create zone "Brasil" (BR) + EnvioEcom, PT privacy text.
+
 **Production steps (in this order; owner's admin account; no database import):**
 0. Backup (Hostinger → Backups, or All-in-One WP Migration export). Note the current state of each item below.
 1. **Payments** – WooCommerce → Configurações → Pagamentos → "Boleto e lotérica" (Mercado Pago) → switch **off**
