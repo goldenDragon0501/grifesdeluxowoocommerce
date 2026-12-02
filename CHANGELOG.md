@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### DEPLOYED 2026-12-02 — `release-20261202-1` live checkout fixes (owner-approved)
+- Owner uploaded grifes-core 1.3.0 + grifes-luxe 1.3.2. Via `devtools/live/checkout-fix.ps1 -Apply` (only these
+  4 writes): cart #8 / checkout #9 → classic shortcodes; zone #1 "Brasil" (BR) + EnvioEcom (instance 2) – root
+  cause of "no freight" was zero shipping methods in any zone; checkout privacy text → PT-BR.
+- Verified live (`devtools/live/checkout-browser-test.ps1`, 1440 + 390 px, no order): CEP autofill (SP, MG, BA),
+  unknown/short CEP messages, CPF/Número/Bairro present, real EnvioEcom quotes (5–6 carriers), totals = subtotal +
+  frete, cart calculator, payments Mercado Parcelado/Pix/Mercado Pago/Cartão, no boleto/lotérica text, Checkout Pro
+  lists Pix/cards/saldo only, no horizontal overflow.
+- Added `devtools/live/checkout-browser-test.ps1` (CDP-driven customer simulation, throw-away cart).
+
 ### Fixed — checkout: CEP autofill, classic cart/checkout, boleto removed (grifes-core 1.3.0 + grifes-luxe 1.3.2)
 Client report (2026-12-01): CEP does not fill the address; an unwanted "Boleto e lotérica" option appears.
 - **Cause (CEP):** Brazilian Market on WooCommerce 4.0.2 no longer has an address lookup (removed upstream), and

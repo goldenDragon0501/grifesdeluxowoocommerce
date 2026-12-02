@@ -146,4 +146,4 @@ No product, price, order, payment, shipping or webhook data is touched by this r
 
 | Date | Release tag | Approved by | Manual steps done | Backup file | Result / rollback used |
 |---|---|---|---|---|---|
-| – | – | – | – | – | – |
+| 2026-12-02 | release-20261202-1 | Project owner ("Approved", 4 listed changes only) | Owner uploaded grifes-core 1.3.0 + grifes-luxe 1.3.2; `checkout-fix.ps1 -Apply`: cart #8/checkout #9 → classic, zone #1 Brasil + EnvioEcom, PT privacy text | `C:\devstack\backups\live-20261202-113259\` (state-before.json, applied.txt) | Verified live desktop + mobile, no order; no rollback. Rollback: page Revisions (or backup content), delete zone #1, restore privacy text from backup |
