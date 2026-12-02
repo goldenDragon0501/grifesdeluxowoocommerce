@@ -5,7 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
-### Fixed — CEP lookup is no longer a single point of failure (grifes-core 1.3.2; local, NOT deployed; supersedes 1.3.1)
+### Fixed — CEP lookup is no longer a single point of failure (grifes-core 1.3.2; supersedes 1.3.1) — **DEPLOYED 2026-12-02**
 - Lookup chain: ViaCEP (5 s) → BrasilAPI (6 s, independent) when ViaCEP fails or says unknown → manual entry
   when both are unavailable (neutral note, not blocked; prefilled address of the previous CEP cleared).
 - Distinguished cases: incomplete (blocked), outside every state's official CEP range e.g. 00000-000 ("CEP
@@ -18,6 +18,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 - Tests `devtools/cep-transition-test.ps1`: 60/60 at 1440 + 390 (A transitions, B ViaCEP timeout/unknown →
   BrasilAPI real, C both down → manual entry, state mismatch, re-quote for new CEP, no-quote CEP, D cart).
   CATALOG UNCHANGED (168).
+- Live verification after the owner's upload: `cep-transition-test.ps1 -Live` 48/48 (1440 + 390, real EnvioEcom
+  quotes, order requests blocked in the test browser, no order placed); `audit.ps1` OK; settings unchanged.
 
 ### Fixed — invalid / incomplete / unknown CEP handling (grifes-core 1.3.1; local, NOT deployed)
 - `cep.js`: an incomplete, unknown or unreachable CEP clears the autofilled street/neighbourhood/city/**state**

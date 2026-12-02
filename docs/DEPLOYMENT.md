@@ -48,7 +48,7 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
-## Release notes — CEP validation + lookup fallback (grifes-core 1.3.2) — `release-20261202-3` — NOT APPROVED YET
+## Release notes — CEP validation + lookup fallback (grifes-core 1.3.2) — `release-20261202-3` — DEPLOYED 2026-12-02
 
 Supersedes 1.3.1 (`release-20261202-2`, never deployed). Package: `C:\devstack\releases\grifes-core-1.3.2.zip`
 (plugin only; theme stays 1.3.2). No settings, pages, zones, products, payment or webhook changes; EnvioEcom
@@ -160,4 +160,5 @@ No product, price, order, payment, shipping or webhook data is touched by this r
 
 | Date | Release tag | Approved by | Manual steps done | Backup file | Result / rollback used |
 |---|---|---|---|---|---|
+| 2026-12-02 | release-20261202-3 | Project owner (approved; owner uploaded the zip) | grifes-core 1.3.0 → 1.3.2 via Plugins → Enviar plugin → Substituir. No settings changed (read-only check: pages, gateways, zones, privacy text unchanged) | `C:\devstack\backups\live-20261202-140433\state-before.json` (settings snapshot); code rollback = `grifes-core-1.3.0.zip` | Verified live, no order (order requests blocked in the test browser): `cep-transition-test.ps1 -Live` 48/48 at 1440 + 390 with real EnvioEcom quotes; `audit.ps1` OK (Mercado Pago methods only, 0 boleto mentions, classic layout, CPF, PT privacy text) |
 | 2026-12-02 | release-20261202-1 | Project owner ("Approved", 4 listed changes only) | Owner uploaded grifes-core 1.3.0 + grifes-luxe 1.3.2; `checkout-fix.ps1 -Apply`: cart #8/checkout #9 → classic, zone #1 Brasil + EnvioEcom, PT privacy text | `C:\devstack\backups\live-20261202-113259\` (state-before.json, applied.txt) | Verified live desktop + mobile, no order; no rollback. Rollback: page Revisions (or backup content), delete zone #1, restore privacy text from backup |
