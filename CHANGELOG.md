@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed — invalid / incomplete / unknown CEP handling (grifes-core 1.3.1; local, NOT deployed)
+- `cep.js`: an incomplete, unknown or unreachable CEP clears the autofilled street/neighbourhood/city/**state**
+  (values the customer typed – número, complemento, edited fields – are kept) and refreshes the checkout so old
+  quotes and their cost leave the total. Only the newest ViaCEP lookup per field may write (older requests are
+  aborted and their answers ignored). PT-BR messages ("CEP incompleto…", "CEP não encontrado…"). Checkout and cart
+  "Calcular frete" cannot be submitted while the CEP is incomplete/unknown (capture-phase submit guard).
+  A pre-filled (saved) CEP is not re-looked-up on blur, so a saved address is not rewritten.
+- `includes/cep.php`: unknown CEPs posted by the browser (`grifes_cep_invalid`) are kept in the WC session, marked
+  on the shipping package (cache hash), EnvioEcom is skipped for them (`woocommerce_shipping_envioecom_is_available`
+  + `woocommerce_package_rates` safety net, other methods untouched) and checkout is rejected server-side
+  ("CEP de cobrança não encontrado…"). Opt-out: `grifes_core_cep_block_unknown` filter.
+- Tests: `devtools/cep-transition-test.ps1` (CDP, 1440 + 390): valid → manual edits → unknown → blocked submit →
+  direct server post rejected → incomplete → delayed older answer ignored → new valid re-quoted; cart calculator
+  valid → unknown blocked → valid. 36/36 pass. CATALOG UNCHANGED (168). Shared CDP driver: `devtools/lib/cdp.ps1`.
+
 ### DEPLOYED 2026-12-02 — `release-20261202-1` live checkout fixes (owner-approved)
 - Owner uploaded grifes-core 1.3.0 + grifes-luxe 1.3.2. Via `devtools/live/checkout-fix.ps1 -Apply` (only these
   4 writes): cart #8 / checkout #9 → classic shortcodes; zone #1 "Brasil" (BR) + EnvioEcom (instance 2) – root

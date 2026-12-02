@@ -48,6 +48,17 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
+## Release notes — invalid CEP handling (grifes-core 1.3.1) — `release-20261202-2` — NOT APPROVED YET
+
+Package: `C:\devstack\releases\grifes-core-1.3.1.zip` (plugin only; theme stays 1.3.2). No settings, pages,
+zones, products or payment changes. Tested locally (CHANGELOG, 36/36).
+**Steps:** backup → Plugins → Adicionar novo → Enviar plugin → `grifes-core-1.3.1.zip` → "Substituir o atual
+pelo enviado" → purge cache (if any) → verify read-only: `.\devtools\live\checkout-browser-test.ps1` (valid CEPs
+still fill + quote) and manually on a phone: valid CEP → 00000-000 (address cleared, no frete, total = subtotal,
+"Finalizar pedido" blocked with message) → valid CEP (re-quoted). No order placed.
+**Rollback:** re-upload `grifes-core-1.3.0.zip` with "Substituir". If ViaCEP ever rejects real new CEPs, the block
+can be relaxed without a rollback: `add_filter( 'grifes_core_cep_block_unknown', '__return_false' );`.
+
 ## Release notes — checkout fixes (grifes-core 1.3.0 + grifes-luxe 1.3.2) — `release-20261202-1`
 
 Client-authorised (2026-12-01): disable Boleto and Lotérica; fix CEP autofill. Tested locally only (see CHANGELOG).
