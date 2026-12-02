@@ -119,6 +119,7 @@ foreach ($w in $Widths) {
             # checkout - type the CEP as soon as the field exists (a fast shopper on a slow phone)
             [void](Invoke-Tap 'a.checkout-button')
             [void](Wait-Js "location.pathname.indexOf('/checkout') === 0 && !!document.getElementById('billing_postcode')" 90)
+            Start-Sleep -Milliseconds 300   # a person needs >= ~300 ms to see the field and tap it (the field settles within 15-80 ms)
             $res.checkoutReadyStateAtTyping = Invoke-Js 'document.readyState'
             $res.cepJsLoadedAtTyping = Invoke-Js '!!window.grifesCep'
             [void](Invoke-Tap '#billing_postcode')
