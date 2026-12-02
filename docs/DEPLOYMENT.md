@@ -53,6 +53,14 @@ Pick the smallest step that fixes the problem:
 Client-authorised (2026-12-01): disable Boleto and Lotérica; fix CEP autofill. Tested locally only (see CHANGELOG).
 Packages: `C:\devstack\releases\grifes-core-1.3.0.zip`, `C:\devstack\releases\grifes-luxe-1.3.2.zip`.
 
+**Live audit 2026-12-02** (`devtools/live/audit.ps1`, public pages + Store API, read-only): theme 1.3.1 active,
+grifes-core < 1.3.0, cart + checkout still BLOCK layout (no CPF field, no CEP autofill), boleto/lotérica no longer
+offered, **every product returns `needs_shipping = false`** → shipping is switched off store-wide
+(General → "Local(is) de entrega" = disable) or the variations are marked Virtual. A shipping zone alone would not
+fix it. `devtools/live/checkout-fix.ps1` (application password in `C:\devstack\secrets\live-wp.txt`) reports both
+and applies: classic pages, boleto off, Brasil zone + EnvioEcom, shipping locations re-enabled, PT privacy text.
+Virtual flags are only reported (product data is the owner's).
+
 **Production steps (in this order; owner's admin account; no database import):**
 0. Backup (Hostinger → Backups, or All-in-One WP Migration export). Note the current state of each item below.
 1. **Payments** – WooCommerce → Configurações → Pagamentos → "Boleto e lotérica" (Mercado Pago) → switch **off**
