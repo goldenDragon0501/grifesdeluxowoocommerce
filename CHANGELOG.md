@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed — CEP lookup is no longer a single point of failure (grifes-core 1.3.2; local, NOT deployed; supersedes 1.3.1)
+- Lookup chain: ViaCEP (5 s) → BrasilAPI (6 s, independent) when ViaCEP fails or says unknown → manual entry
+  when both are unavailable (neutral note, not blocked; prefilled address of the previous CEP cleared).
+- Distinguished cases: incomplete (blocked), outside every state's official CEP range e.g. 00000-000 ("CEP
+  inválido", blocked, no lookup), explicitly unknown by ViaCEP and not confirmed by BrasilAPI (blocked), lookup
+  unavailable (manual), valid with EnvioEcom quote.
+- Server: Correios CEP-range table per UF (`grifes_core_cep_uf`) shared with the browser; out-of-range CEPs never
+  quoted and rejected; state must match the CEP range (client + server; filter `grifes_core_cep_check_state`).
+  Delivery orders still need a rate calculated for the posted address (WooCommerce core rule, verified).
+- State message clears via jQuery change (selectWoo). Local mock: CEP 69999-999 returns no quote.
+- Tests `devtools/cep-transition-test.ps1`: 60/60 at 1440 + 390 (A transitions, B ViaCEP timeout/unknown →
+  BrasilAPI real, C both down → manual entry, state mismatch, re-quote for new CEP, no-quote CEP, D cart).
+  CATALOG UNCHANGED (168).
+
 ### Fixed — invalid / incomplete / unknown CEP handling (grifes-core 1.3.1; local, NOT deployed)
 - `cep.js`: an incomplete, unknown or unreachable CEP clears the autofilled street/neighbourhood/city/**state**
   (values the customer typed – número, complemento, edited fields – are kept) and refreshes the checkout so old

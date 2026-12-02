@@ -4,7 +4,7 @@
  * real EnvioEcom service (local-safety blocks all outbound HTTP). Only POST /shipping/calculate is answered;
  * /orders, /tracking and /auth stay blocked. Rates are clearly labelled "(simulado)".
  * Cost rule (deterministic, for checking totals): PAC R$ 25,90 / SEDEX R$ 42,50 for CEPs 0xxxx–3xxxx (Sudeste),
- * otherwise PAC R$ 38,70 / SEDEX R$ 61,20.
+ * otherwise PAC R$ 38,70 / SEDEX R$ 61,20. CEP 69999-999 gets no quote (simulates "no carrier serves this CEP").
  */
 if ( ! function_exists( 'wp_get_environment_type' ) || 'local' !== wp_get_environment_type() ) {
 	return;
@@ -22,6 +22,10 @@ add_filter(
 			array( 'id' => 'mock-pac', 'label' => 'Correios PAC (simulado)', 'cost' => $near ? 25.90 : 38.70, 'delivery_days' => $near ? 5 : 8 ),
 			array( 'id' => 'mock-sedex', 'label' => 'Correios SEDEX (simulado)', 'cost' => $near ? 42.50 : 61.20, 'delivery_days' => $near ? 2 : 4 ),
 		);
+		// Test CEP with no carrier service (valid range, AC): no quote, to test "no applicable shipping rate".
+		if ( '69999999' === $cep ) {
+			$rates = array();
+		}
 		error_log( '[local-envioecom-mock] quote for CEP ' . $cep . ' (' . count( (array) ( $body['items'] ?? array() ) ) . ' items)' );
 		return array(
 			'headers'  => array(),

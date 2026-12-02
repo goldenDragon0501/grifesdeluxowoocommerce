@@ -1,10 +1,12 @@
 ﻿<#
-  LOCAL test of CEP state transitions in the classic checkout and the cart shipping calculator (grifes-core cep.js +
-  includes/cep.php). Never places an order: the client-side block is asserted, and the server-side check is called
-  directly with the form data (it must answer "failure").
+  LOCAL test of CEP handling in the classic checkout and the cart shipping calculator (grifes-core cep.js +
+  includes/cep.php): state transitions, lookup fallback (ViaCEP -> BrasilAPI -> manual entry) and server checks.
+  Never places an order: client-side blocks are asserted, and the server-side checks are called directly with the
+  form data (locally no payment method is available, so the server can never create an order).
     .\devtools\cep-transition-test.ps1                 # 1440 + 390, screenshots + results in C:\devstack\screens\cep
-  Shipping quotes come from devtools/local/envioecom-mock.php, which quotes ANY CEP – so an unknown CEP still
-  getting a quote would show up here.
+  Lookup-service outages / "unknown" answers are simulated in the page (fetch stub); everything else is real
+  (ViaCEP and BrasilAPI are called for real where not stubbed). Shipping quotes come from
+  devtools/local/envioecom-mock.php: any CEP is quoted (PAC 25,90 for 0-3xxxx, 38,70 otherwise), 69999-999 gets none.
 #>
 param(
     [int[]]$Widths = @(1440, 390),
@@ -24,10 +26,22 @@ $observeJs = @'
   const o = XMLHttpRequest.prototype.open, s = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, u) { this.__u = String(u); return o.apply(this, arguments); };
   XMLHttpRequest.prototype.send = function () { if (/wc-ajax=checkout\b/.test(this.__u)) window.__glPosts++; return s.apply(this, arguments); };
-  // Delay chosen ViaCEP answers (and ignore aborts) to prove an older answer can't overwrite a newer CEP.
-  const f = window.fetch; window.__glDelay = {};
+  // Lookup-service stubs: __glMock['viacep:<cep>' | 'viacep:*' | 'brasilapi:...'] = fail | timeout | 500 | erro | 404
+  // __glDelay[<cep>] = ms: delay a real ViaCEP answer (ignoring aborts) to prove an older answer can't overwrite.
+  const f = window.fetch; window.__glDelay = {}; window.__glMock = {}; window.__glCalls = [];
+  const json = (status, body) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
   window.fetch = function (u, opt) {
-    const m = String(u).match(/viacep\.com\.br\/ws\/(\d{8})/); const d = m && window.__glDelay[m[1]];
+    const url = String(u); let m = url.match(/viacep\.com\.br\/ws\/(\d{8})/), svc = 'viacep';
+    if (!m) { m = url.match(/brasilapi\.com\.br\/api\/cep\/v2\/(\d{8})/); svc = 'brasilapi'; }
+    if (!m) return f.apply(this, arguments);
+    const rule = window.__glMock[svc + ':' + m[1]] || window.__glMock[svc + ':*'];
+    window.__glCalls.push(svc + ':' + m[1] + ':' + (rule || 'real'));
+    if (rule === 'fail') return Promise.reject(new TypeError('Failed to fetch (simulated outage)'));
+    if (rule === 'timeout') return new Promise((res, rej) => { if (opt && opt.signal) opt.signal.addEventListener('abort', () => rej(new DOMException('timeout', 'AbortError'))); });
+    if (rule === '500') return json(500, { message: 'simulated server error' });
+    if (rule === 'erro') return json(200, { erro: 'true' });
+    if (rule === '404') return json(404, { name: 'CepPromiseError', message: 'Todos os serviços de CEP retornaram erro.' });
+    const d = window.__glDelay[m[1]];
     if (!d) return f.apply(this, arguments);
     const p = f.call(this, u, Object.assign({}, opt, { signal: undefined }));
     return new Promise((res, rej) => setTimeout(() => p.then(res, rej), d));
@@ -39,33 +53,49 @@ $probeJs = @'
 (() => {
   %H%
   const pc = q('%PC%'); const row = pc ? pc.closest('.form-row') : null; const msg = row ? row.querySelector('.gl-cep-msg') : null;
+  const st = q('%P%_state'); const stRow = st ? st.closest('.form-row') : null; const stMsg = stRow ? stRow.querySelector('.gl-cep-msg') : null;
   const totals = document.querySelector('#order_review') || document.querySelector('.cart_totals');
   return JSON.stringify({
     cep: pc ? pc.value : null, message: txt(msg), kind: msg ? msg.className.replace('gl-cep-msg', '').trim() : '', ariaInvalid: pc ? pc.getAttribute('aria-invalid') : null,
+    stateMessage: txt(stMsg),
     street: val('%P%_address_1'), number: val('%P%_number'), complement: val('%P%_address_2'), neighbourhood: val('%P%_neighborhood'), city: val('%P%_city'), state: val('%P%_state'),
     rates: rates(), selectedShipping: selectedRate(),
     shippingRow: totals ? txt(totals.querySelector('.woocommerce-shipping-totals td')) : null,
     subtotal: totals ? txt(totals.querySelector('.cart-subtotal td')) : null, total: totals ? txt(totals.querySelector('.order-total td')) : null,
     checkoutPosts: window.__glPosts || 0, focused: document.activeElement ? document.activeElement.id : null,
-    notices: txt(document.querySelector('.woocommerce-error, .woocommerce-NoticeGroup-checkout')),
+    calls: (window.__glCalls || []).slice(-4).join(' '),
     overflowX: document.documentElement.scrollWidth > window.innerWidth
   });
 })()
 '@
+$serverJs = @'
+(async () => {
+  const r = await fetch(wc_checkout_params.checkout_url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: jQuery('form.checkout').serialize() });
+  const j = await r.json(); const d = document.createElement('div'); d.innerHTML = String(j.messages || '');
+  return JSON.stringify({ result: j.result, messages: d.textContent.replace(/\s+/g, ' ').trim() });
+})()
+'@
 function Get-State([string]$prefix) {
     $o = Invoke-Js ($probeJs.Replace('%H%', $H).Replace('%PC%', "$($prefix)_postcode").Replace('%P%', $prefix)) | ConvertFrom-Json
-    $sub = ConvertFrom-Brl $o.subtotal; $ship = ConvertFrom-Brl $o.selectedShipping; $tot = ConvertFrom-Brl $o.total
-    $o | Add-Member sub $sub; $o | Add-Member ship $ship; $o | Add-Member tot $tot
+    $o | Add-Member sub (ConvertFrom-Brl $o.subtotal); $o | Add-Member ship (ConvertFrom-Brl $o.selectedShipping); $o | Add-Member tot (ConvertFrom-Brl $o.total)
     return $o
 }
 function Step([string]$body) { Invoke-Js ("(async () => { $H`n $body `n return 'ok'; })()") | Out-Null }
+function Invoke-ServerCheck { return (Invoke-Js $serverJs | ConvertFrom-Json) }
+function Open-Checkout { Open-Url "$Site/checkout/?$Query"; Invoke-Js $observeJs | Out-Null }
 
 $results = New-Object Collections.ArrayList
 function Check([int]$w, [string]$name, [bool]$ok, [string]$detail) {
     [void]$results.Add([pscustomobject]@{ width = $w; check = $name; pass = $ok; detail = $detail })
     Write-Host ("  [{0}] {1}  {2}" -f $(if ($ok) { 'PASS' } else { 'FAIL' }), $name, $detail) -ForegroundColor $(if ($ok) { 'Green' } else { 'Red' })
 }
-function Show($o) { "cep=$($o.cep) msg='$($o.message)' street='$($o.street)' nb='$($o.neighbourhood)' city='$($o.city)' uf='$($o.state)' rates=$(@($o.rates).Count) ship=$($o.ship) sub=$($o.sub) total=$($o.tot)" }
+function Show($o) { "cep=$($o.cep) msg='$($o.message)' street='$($o.street)' nb='$($o.neighbourhood)' city='$($o.city)' uf='$($o.state)' rates=$(@($o.rates).Count) ship=$($o.ship) sub=$($o.sub) total=$($o.tot) calls=[$($o.calls)]" }
+function Test-Quoted($o) { return (@($o.rates).Count -gt 0 -and $null -ne $o.ship -and $o.tot -eq $o.sub + $o.ship) }
+function Test-Unquoted($o) { return (@($o.rates).Count -eq 0 -and $null -eq $o.ship -and $o.tot -eq $o.sub) }
+$manualFill = @"
+for (const [id, v] of [['billing_first_name','Teste'],['billing_last_name','Local'],['billing_cpf','529.982.247-25'],['billing_email','teste@example.com'],['billing_address_1','Avenida Paulista'],['billing_number','1000'],['billing_neighborhood','Bela Vista'],['billing_city','São Paulo']]) { const f = q(id); if (f) await typeInto(f, v, true); }
+jQuery('#billing_state').val('SP').trigger('change'); await waitIdle(20000);
+"@
 
 try {
     Start-CdpChrome 'C:\devstack\tmp\cep-transition-profile'
@@ -75,58 +105,93 @@ try {
         Open-Url "$Site/?$Query"
         Write-Host ('  cart: ' + (Set-TestCart $VariationId))
 
-        # ---------------- checkout
-        Open-Url "$Site/checkout/?$Query"
-        Invoke-Js $observeJs | Out-Null
-
+        # ================= A. transitions (real ViaCEP)
+        Open-Checkout
         Step "await typeInto(q('billing_postcode'), '01310100'); await waitIdle(30000);"
-        $s1 = Get-State 'billing'
-        Check $w '1 valid CEP fills address' ($s1.street -eq 'Avenida Paulista' -and $s1.city -eq 'São Paulo' -and $s1.state -eq 'São Paulo' -and $s1.kind -eq 'is-ok') (Show $s1)
-        Check $w '1 valid CEP quotes + total = subtotal + frete' (@($s1.rates).Count -gt 0 -and $s1.ship -and $s1.tot -eq $s1.sub + $s1.ship) (Show $s1)
-
-        # Manual data the customer typed (must survive an invalid CEP), incl. a manual change of an autofilled field.
+        $s = Get-State 'billing'
+        Check $w 'A1 valid CEP fills address (ViaCEP)' ($s.street -eq 'Avenida Paulista' -and $s.city -eq 'São Paulo' -and $s.state -eq 'São Paulo' -and $s.kind -eq 'is-ok') (Show $s)
+        Check $w 'A1 valid CEP quoted, total = subtotal + frete' (Test-Quoted $s) (Show $s)
         Step @"
 for (const [id, v] of [['billing_first_name','Teste'],['billing_last_name','Local'],['billing_cpf','529.982.247-25'],['billing_email','teste@example.com'],['billing_number','1000'],['billing_address_2','Apto 5'],['billing_neighborhood','Bela Vista (digitado)']]) { const f = q(id); if (f) await typeInto(f, v, true); }
 await waitIdle(20000);
 "@
-        Step "await typeInto(q('billing_postcode'), '00000000'); await waitIdle(30000);"
-        $s3 = Get-State 'billing'
-        Check $w '2 unknown CEP: PT-BR message' ($s3.kind -eq 'is-error' -and $s3.message -like 'CEP não encontrado*' -and $s3.ariaInvalid -eq 'true') "msg='$($s3.message)'"
-        Check $w '2 unknown CEP: autofilled street/city/state cleared' ($s3.street -eq '' -and $s3.city -eq '' -and $s3.state -eq '') (Show $s3)
-        Check $w '2 unknown CEP: manual number/complement/neighbourhood kept' ($s3.number -eq '1000' -and $s3.complement -eq 'Apto 5' -and $s3.neighbourhood -eq 'Bela Vista (digitado)') "number='$($s3.number)' compl='$($s3.complement)' nb='$($s3.neighbourhood)'"
-        Check $w '2 unknown CEP: EnvioEcom quotes removed' (@($s3.rates).Count -eq 0 -and -not $s3.ship) "rates=$(@($s3.rates).Count) row='$($s3.shippingRow)'"
-        Check $w '2 unknown CEP: total without old frete' ($s3.tot -eq $s3.sub) "sub=$($s3.sub) total=$($s3.tot)"
+        # Explicitly unknown: ViaCEP "erro" and BrasilAPI 404 (range-valid CEP).
+        Step "window.__glMock['viacep:01310999'] = 'erro'; window.__glMock['brasilapi:01310999'] = '404'; await typeInto(q('billing_postcode'), '01310999'); await waitIdle(30000);"
+        $s = Get-State 'billing'
+        Check $w 'A2 unknown CEP (ViaCEP + BrasilAPI): PT-BR message' ($s.kind -eq 'is-error' -and $s.message -like 'CEP não encontrado*' -and $s.ariaInvalid -eq 'true') (Show $s)
+        Check $w 'A2 unknown CEP: autofilled street/city/state cleared, manual data kept' ($s.street -eq '' -and $s.city -eq '' -and $s.state -eq '' -and $s.number -eq '1000' -and $s.complement -eq 'Apto 5' -and $s.neighbourhood -eq 'Bela Vista (digitado)') (Show $s)
+        Check $w 'A2 unknown CEP: old quotes gone, total = subtotal' (Test-Unquoted $s) (Show $s)
         Save-Shot "$Out\unknown-cep-$w.png" $w
-
         Step "q('place_order').click(); await sleep(2500);"
-        $s4 = Get-State 'billing'
-        Check $w '3 submit blocked in browser (no checkout request)' ($s4.checkoutPosts -eq 0 -and $s4.focused -eq 'billing_postcode') "posts=$($s4.checkoutPosts) focus=$($s4.focused)"
+        $s = Get-State 'billing'
+        Check $w 'A3 unknown CEP: submit blocked in browser' ($s.checkoutPosts -eq 0 -and $s.focused -eq 'billing_postcode') "posts=$($s.checkoutPosts) focus=$($s.focused)"
+        $srv = Invoke-ServerCheck
+        Check $w 'A3 unknown CEP: server rejects direct post' ($srv.result -eq 'failure' -and $srv.messages -match 'CEP de cobrança não encontrado') "messages='$($srv.messages)'"
 
-        $srv = Invoke-Js @'
-(async () => {
-  const r = await fetch(wc_checkout_params.checkout_url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: jQuery('form.checkout').serialize() });
-  const j = await r.json(); return JSON.stringify({ result: j.result, messages: String(j.messages || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() });
-})()
-'@ | ConvertFrom-Json
-        Check $w '4 server rejects unknown CEP (direct post)' ($srv.result -eq 'failure' -and $srv.messages -match 'CEP de cobrança não encontrado') "result=$($srv.result) messages='$($srv.messages)'"
+        Step "await typeInto(q('billing_postcode'), '00000000'); await waitIdle(30000);"
+        $s = Get-State 'billing'
+        Check $w 'A4 CEP outside every state range: "CEP inválido", no lookup, no quotes' ($s.message -like 'CEP inválido*' -and (Test-Unquoted $s) -and $s.calls -notmatch '00000000') (Show $s)
+        $srv = Invoke-ServerCheck
+        Check $w 'A4 server rejects out-of-range CEP' ($srv.result -eq 'failure' -and $srv.messages -match 'CEP de cobrança inválido') "messages='$($srv.messages)'"
 
         Step "await typeInto(q('billing_postcode'), '0131', true); await waitIdle(30000);"
-        $s5 = Get-State 'billing'
-        Check $w '5 incomplete CEP: message + no quotes + total = subtotal' ($s5.message -like 'CEP incompleto*' -and @($s5.rates).Count -eq 0 -and $s5.tot -eq $s5.sub) (Show $s5)
+        $s = Get-State 'billing'
+        Check $w 'A5 incomplete CEP: message, no quotes, total = subtotal' ($s.message -like 'CEP incompleto*' -and (Test-Unquoted $s)) (Show $s)
         Step "q('place_order').click(); await sleep(2000);"
-        $s5b = Get-State 'billing'
-        Check $w '5 incomplete CEP: submit blocked' ($s5b.checkoutPosts -eq 0) "posts=$($s5b.checkoutPosts)"
+        Check $w 'A5 incomplete CEP: submit blocked' ((Get-State 'billing').checkoutPosts -eq 0) ''
 
-        # Race: first CEP's ViaCEP answer arrives 3.5 s late (after the second CEP was typed) and must be ignored.
         Step "window.__glDelay['20040020'] = 3500; await typeInto(q('billing_postcode'), '20040020'); await sleep(300); await typeInto(q('billing_postcode'), '40010000'); await waitIdle(30000); await sleep(4500); await waitIdle(30000);"
-        $s6 = Get-State 'billing'
-        Check $w '6 late answer for an older CEP ignored' ($s6.city -eq 'Salvador' -and $s6.state -eq 'Bahia' -and $s6.cep -match '40010') (Show $s6)
-        Check $w '6 new valid CEP re-quotes + total = subtotal + frete' (@($s6.rates).Count -gt 0 -and $s6.ship -and $s6.tot -eq $s6.sub + $s6.ship) (Show $s6)
-        Check $w '6 manual number/complement kept' ($s6.number -eq '1000' -and $s6.complement -eq 'Apto 5') "number='$($s6.number)' compl='$($s6.complement)'"
-        Check $w '6 no horizontal overflow' (-not $s6.overflowX) ''
-        Save-Shot "$Out\new-valid-cep-$w.png" $w
+        $s = Get-State 'billing'
+        Check $w 'A6 late answer for an older CEP ignored' ($s.city -eq 'Salvador' -and $s.state -eq 'Bahia' -and $s.cep -match '40010') (Show $s)
+        Check $w 'A6 new valid CEP re-quoted (Bahia price), manual number kept' ((Test-Quoted $s) -and $s.ship -eq 38.70 -and $s.number -eq '1000') (Show $s)
 
-        # ---------------- cart calculator
+        # ================= B. ViaCEP unavailable -> BrasilAPI (real)
+        Open-Checkout
+        Step "window.__glMock['viacep:*'] = 'timeout'; await typeInto(q('billing_postcode'), '30130010'); await waitIdle(30000);"
+        $s = Get-State 'billing'
+        Check $w 'B1 ViaCEP timeout -> address from BrasilAPI' ($s.city -eq 'Belo Horizonte' -and $s.state -eq 'Minas Gerais' -and $s.kind -eq 'is-ok' -and $s.calls -match 'viacep:30130010:timeout' -and $s.calls -match 'brasilapi:30130010:real') (Show $s)
+        Check $w 'B1 quoted, total = subtotal + frete' (Test-Quoted $s) (Show $s)
+
+        Open-Checkout
+        Step "window.__glMock['viacep:*'] = 'erro'; await typeInto(q('billing_postcode'), '40010000'); await waitIdle(30000);"
+        $s = Get-State 'billing'
+        Check $w 'B2 ViaCEP says unknown, BrasilAPI confirms -> filled' ($s.city -eq 'Salvador' -and $s.state -eq 'Bahia' -and $s.kind -eq 'is-ok') (Show $s)
+
+        # ================= C. both services down -> manual entry
+        Open-Checkout
+        Step "window.__glMock['viacep:*'] = 'fail'; window.__glMock['brasilapi:*'] = '500'; await typeInto(q('billing_postcode'), '01310100'); await waitIdle(30000);"
+        $s = Get-State 'billing'
+        Check $w 'C1 both services down: neutral manual-entry note, not blocked' ($s.message -like 'Não foi possível consultar o CEP agora*' -and $s.kind -eq '' -and $s.ariaInvalid -ne 'true') (Show $s)
+        Check $w 'C1 address saved for the previous CEP cleared (no stale address with the new CEP)' ($s.street -eq '' -and $s.city -eq '' -and $s.state -eq '') (Show $s)
+        Step $manualFill
+        $s = Get-State 'billing'
+        Check $w 'C2 manual address -> EnvioEcom quote for the CEP, total = subtotal + frete' ((Test-Quoted $s) -and $s.ship -eq 25.90) (Show $s)
+        $srv = Invoke-ServerCheck
+        Check $w 'C2 server accepts manual address (only the local payment block remains)' ($srv.result -eq 'failure' -and $srv.messages -notmatch 'CEP|estado|entrega|obrigatório') "messages='$($srv.messages)'"
+        Save-Shot "$Out\manual-fallback-$w.png" $w
+
+        Step "jQuery('#billing_state').val('BA').trigger('change'); await waitIdle(20000); q('place_order').click(); await sleep(2500);"
+        $s = Get-State 'billing'
+        Check $w 'C3 manual state not matching CEP: submit blocked with message' ($s.checkoutPosts -eq 0 -and $s.stateMessage -like 'O estado não corresponde ao CEP*') "posts=$($s.checkoutPosts) stateMsg='$($s.stateMessage)'"
+        $srv = Invoke-ServerCheck
+        Check $w 'C3 server rejects state/CEP mismatch' ($srv.result -eq 'failure' -and $srv.messages -match 'estado não corresponde ao CEP') "messages='$($srv.messages)'"
+        Save-Shot "$Out\state-mismatch-$w.png" $w
+
+        Step "await typeInto(q('billing_postcode'), '40010000'); await waitIdle(30000);"
+        $s = Get-State 'billing'
+        Check $w 'C4 new CEP in manual mode: re-quoted for the NEW CEP (no reuse)' ((Test-Quoted $s) -and $s.ship -eq 38.70) (Show $s)
+        Step "jQuery('#billing_state').val('BA').trigger('change'); await waitIdle(20000);"
+        $s = Get-State 'billing'
+        Check $w 'C4 state corrected: state message cleared' ([string]::IsNullOrEmpty($s.stateMessage)) "stateMsg='$($s.stateMessage)'"
+
+        Step "await typeInto(q('billing_postcode'), '69999999'); await waitIdle(30000); jQuery('#billing_state').val('AC').trigger('change'); await waitIdle(20000);"
+        $s = Get-State 'billing'
+        Check $w 'C5 valid CEP without any carrier quote: no frete, total = subtotal' (Test-Unquoted $s) (Show $s)
+        $srv = Invoke-ServerCheck
+        Check $w 'C5 server refuses delivery order without a quote' ($srv.result -eq 'failure' -and $srv.messages -match 'Nenhum método de entrega') "messages='$($srv.messages)'"
+        Check $w 'C no horizontal overflow' (-not $s.overflowX) ''
+
+        # ================= D. cart calculator
         Open-Url "$Site/cart/?$Query"
         Invoke-Js $observeJs | Out-Null
         $calc = @'
@@ -137,16 +202,15 @@ window.__glCalcPosted = false; jQuery(document).one('ajaxSend', () => { window._
 document.querySelector('button[name="calc_shipping"]').click(); await sleep(800); await waitIdle(30000);
 '@
         Step $calc.Replace('%CEP%', '30130010')
-        $c1 = Get-State 'calc_shipping'
-        Check $w '7 cart: valid CEP quotes' (@($c1.rates).Count -gt 0 -and $c1.tot -eq $c1.sub + $c1.ship) (Show $c1)
+        $c = Get-State 'calc_shipping'
+        Check $w 'D1 cart: valid CEP quoted' ((Test-Quoted $c)) (Show $c)
         Step $calc.Replace('%CEP%', '00000000')
-        $c2 = Get-State 'calc_shipping'
-        $posted = Invoke-Js 'String(window.__glCalcPosted)'
-        Check $w '8 cart: unknown CEP blocked with message, city/state cleared' ($posted -eq 'false' -and $c2.message -like 'CEP não encontrado*' -and $c2.city -eq '' -and $c2.state -eq '') "posted=$posted msg='$($c2.message)' city='$($c2.city)' uf='$($c2.state)'"
-        Save-Shot "$Out\cart-unknown-cep-$w.png" $w
-        Step $calc.Replace('%CEP%', '01310100')
-        $c3 = Get-State 'calc_shipping'
-        Check $w '9 cart: new valid CEP re-quotes' (@($c3.rates).Count -gt 0 -and $c3.tot -eq $c3.sub + $c3.ship -and $c3.shippingRow -match '01310-?100') (Show $c3)
+        $c = Get-State 'calc_shipping'; $posted = Invoke-Js 'String(window.__glCalcPosted)'
+        Check $w 'D2 cart: invalid CEP blocked with message, city/state cleared' ($posted -eq 'false' -and $c.message -like 'CEP inválido*' -and $c.city -eq '' -and $c.state -eq '') "posted=$posted msg='$($c.message)' city='$($c.city)' uf='$($c.state)'"
+        Save-Shot "$Out\cart-invalid-cep-$w.png" $w
+        Step ("window.__glMock['viacep:*'] = 'fail'; window.__glMock['brasilapi:*'] = 'fail';" + $calc.Replace('%CEP%', '01310100'))
+        $c = Get-State 'calc_shipping'
+        Check $w 'D3 cart: services down, valid CEP still quoted by CEP' ((Test-Quoted $c) -and $c.shippingRow -match '01310-?100') (Show $c)
 
         Write-Host ('  cleanup: ' + (Set-TestCart 0))
     }

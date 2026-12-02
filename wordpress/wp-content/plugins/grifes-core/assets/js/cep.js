@@ -1,8 +1,12 @@
 /**
  * Grifes Core – CEP address autofill and validation (classic checkout + cart shipping calculator).
- * Typing an 8-digit CEP fills street, neighbourhood, city and state from ViaCEP; see includes/cep.php.
+ * Typing an 8-digit CEP fills street, neighbourhood, city and state (ViaCEP, BrasilAPI as independent fallback);
+ * see includes/cep.php for the full decision table.
  *
- * Invalid CEPs (incomplete, or unknown to ViaCEP):
+ * Statuses per CEP field: short | invalid (no state's range) | notfound (blocked) | busy | ok | manual (lookup
+ * services unavailable: the customer types the address; state must match the CEP range on submit).
+ *
+ * Invalid CEPs (incomplete, outside every range, or reported unknown):
  *  - autofilled street/neighbourhood/city/state are cleared (values the customer typed are kept);
  *  - the checkout is refreshed so the old shipping quotes and their cost leave the total
  *    (the server drops EnvioEcom quotes for CEPs posted in the hidden field "grifes_cep_invalid");
@@ -38,9 +42,21 @@
 	function el( id ) { return document.getElementById( id ); }
 	function digits( v ) { return String( v || '' ).replace( /\D/g, '' ); }
 	function st( g ) {
-		return states[ g.postcode ] || ( states[ g.postcode ] = { cep: '', status: 'initial', seq: 0, ctrl: null } );
+		return states[ g.postcode ] || ( states[ g.postcode ] = { cep: '', status: 'initial', seq: 0, ctrls: [] } );
 	}
-	function isBlocking( status ) { return 'short' === status || 'notfound' === status; }
+	// State (UF) for a CEP by the official Correios ranges shared by includes/cep.php; '' = no state's range.
+	function cepUf( cep ) {
+		if ( 8 !== cep.length ) {
+			return '';
+		}
+		var p = parseInt( cep.slice( 0, 5 ), 10 );
+		for ( var i = 0; i < ( cfg.ranges || [] ).length; i++ ) {
+			if ( p >= cfg.ranges[ i ][ 0 ] && p <= cfg.ranges[ i ][ 1 ] ) {
+				return cfg.ranges[ i ][ 2 ];
+			}
+		}
+		return '';
+	}
 
 	// Clears only what this script filled and the customer did not change since.
 	function clearPrevious( g ) {
@@ -163,10 +179,66 @@
 
 	function cancelPending( s ) {
 		s.seq++;
-		if ( s.ctrl ) {
-			s.ctrl.abort();
-			s.ctrl = null;
+		( s.ctrls || [] ).forEach( function ( c ) { c.abort(); } );
+		s.ctrls = [];
+	}
+
+	/*
+	 * One lookup service call. Resolves { kind: 'ok', data } or { kind: 'notfound' } (an explicit "unknown" answer);
+	 * rejects on timeout, network or server failure (= service unavailable).
+	 */
+	function ask( s, url, ms, parse ) {
+		var ctrl = window.AbortController ? new AbortController() : null;
+		if ( ctrl ) {
+			s.ctrls.push( ctrl );
 		}
+		var timer = setTimeout( function () { if ( ctrl ) { ctrl.abort(); } }, ms );
+		return fetch( url, { signal: ctrl ? ctrl.signal : undefined, credentials: 'omit' } )
+			.then( function ( r ) {
+				return r.json().catch( function () { return null; } ).then( function ( body ) { return parse( r.status, body ); } );
+			} )
+			.finally( function () { clearTimeout( timer ); } );
+	}
+	function askViaCep( s, cep ) {
+		return ask( s, cfg.endpoint.replace( '%s', cep ), 5000, function ( status, d ) {
+			if ( 400 === status || ( 200 === status && d && d.erro ) ) {
+				return { kind: 'notfound' };
+			}
+			if ( 200 === status && d && d.uf ) {
+				return { kind: 'ok', data: d };
+			}
+			throw new Error( 'viacep ' + status );
+		} );
+	}
+	function askBrasilApi( s, cep ) {
+		return ask( s, cfg.fallback.replace( '%s', cep ), 6000, function ( status, d ) {
+			if ( 404 === status ) {
+				return { kind: 'notfound' };
+			}
+			if ( 200 === status && d && d.state ) {
+				return { kind: 'ok', data: { uf: d.state, localidade: d.city, logradouro: d.street, bairro: d.neighborhood } };
+			}
+			throw new Error( 'brasilapi ' + status );
+		} );
+	}
+
+	/*
+	 * ViaCEP, then BrasilAPI (independent) when ViaCEP fails or says unknown:
+	 *   ViaCEP unknown + BrasilAPI not found / unavailable -> 'notfound' (blocked)
+	 *   ViaCEP unavailable + BrasilAPI not found / unavailable -> 'manual' (customer types the address;
+	 *     the server validates the CEP range and the state, and the order needs an EnvioEcom quote).
+	 */
+	function resolveCep( s, cep ) {
+		var second = function ( onMiss ) {
+			return askBrasilApi( s, cep ).then(
+				function ( b ) { return 'ok' === b.kind ? b : { kind: onMiss }; },
+				function () { return { kind: onMiss }; }
+			);
+		};
+		return askViaCep( s, cep ).then(
+			function ( v ) { return 'ok' === v.kind ? v : second( 'notfound' ); },
+			function () { return second( 'manual' ); }
+		);
 	}
 
 	function lookup( g, cep ) {
@@ -174,6 +246,11 @@
 		var input = el( g.postcode );
 		cancelPending( s );
 		s.cep = cep;
+		if ( ! cepUf( cep ) ) {
+			setStatus( g, 'invalid' ); // e.g. 00000-000: no state uses this range – no lookup needed
+			message( input, cfg.msg.invalid, 'error' );
+			return;
+		}
 		if ( cache[ cep ] ) {
 			fill( g, cache[ cep ] );
 			return;
@@ -185,50 +262,30 @@
 		var my = s.seq;
 		setStatus( g, 'busy' );
 		message( input, cfg.msg.loading, 'busy' );
-		var ctrl = window.AbortController ? new AbortController() : null;
-		s.ctrl = ctrl;
-		var timer = setTimeout( function () { if ( ctrl ) { ctrl.abort(); } }, 7000 );
-		// Only the newest request for this field, for the CEP still in the field, may write.
+		// Only the newest lookup for this field, for the CEP still in the field, may write.
 		var current = function () {
 			var f = el( g.postcode );
 			return my === s.seq && f && digits( f.value ) === cep;
 		};
-		fetch( cfg.endpoint.replace( '%s', cep ), { signal: ctrl ? ctrl.signal : undefined, credentials: 'omit' } )
-			.then( function ( r ) {
-				if ( 400 === r.status ) {
-					return { erro: true };
-				}
-				if ( ! r.ok ) {
-					throw new Error( 'http ' + r.status );
-				}
-				return r.json();
-			} )
-			.then( function ( d ) {
-				if ( ! d || d.erro || ! d.uf ) {
-					unknown[ cep ] = true;
-					if ( current() ) {
-						notFound( g );
-					}
-					return;
-				}
-				cache[ cep ] = d;
-				if ( current() ) {
-					fill( g, d );
-				}
-			} )
-			.catch( function () {
-				if ( current() ) {
-					// ViaCEP unreachable: not the customer's fault – let them type the address; shipping is quoted by CEP.
-					setStatus( g, 'offline' );
-					message( el( g.postcode ), cfg.msg.offline, 'error' );
-				}
-			} )
-			.finally( function () {
-				clearTimeout( timer );
-				if ( s.ctrl === ctrl ) {
-					s.ctrl = null;
-				}
-			} );
+		resolveCep( s, cep ).then( function ( r ) {
+			if ( 'ok' === r.kind ) {
+				cache[ cep ] = r.data;
+			} else if ( 'notfound' === r.kind && cfg.blockUnknown ) {
+				unknown[ cep ] = true;
+			}
+			if ( ! current() ) {
+				return;
+			}
+			if ( 'ok' === r.kind ) {
+				fill( g, r.data );
+			} else if ( 'notfound' === r.kind && cfg.blockUnknown ) {
+				notFound( g );
+			} else {
+				// Lookup services unavailable (or unknown CEPs allowed): manual entry, shipping quoted by CEP.
+				setStatus( g, 'manual' );
+				message( el( g.postcode ), cfg.msg.offline, '' ); // neutral note, not an error
+			}
+		} );
 	}
 
 	function isBrazil( g ) {
@@ -236,8 +293,40 @@
 		return ! c || ! c.value || 'BR' === c.value;
 	}
 
+	// The customer corrected the state: drop the "state does not match the CEP" message. Bound through jQuery
+	// because selectWoo/select2 (the state dropdown) reports changes as jQuery events only.
+	$( document.body ).on( 'change', 'select[id$="_state"], input[id$="_state"]', function () {
+		var row = this.closest( '.form-row' );
+		if ( row && row.querySelector( '.gl-cep-msg.is-error' ) ) {
+			message( this, '', '' );
+		}
+	} );
+
+	// An address already in the form when the page loads (saved account / session address) belongs to the CEP
+	// shown with it: treat it like autofilled data, so it is cleared – unless edited – once the CEP changes.
+	function adoptPrefilled() {
+		GROUPS.forEach( function ( g ) {
+			var pc = el( g.postcode );
+			if ( ! pc || 8 !== digits( pc.value ).length ) {
+				return;
+			}
+			[ g.street, g.neighborhood, g.city, g.state ].forEach( function ( id ) {
+				var f = el( id );
+				if ( f && f.value && ! Object.prototype.hasOwnProperty.call( filled, id ) ) {
+					filled[ id ] = f.value;
+				}
+			} );
+		} );
+	}
+	if ( 'loading' === document.readyState ) {
+		document.addEventListener( 'DOMContentLoaded', adoptPrefilled );
+	} else {
+		adoptPrefilled();
+	}
+
 	function onInput( e ) {
-		var g = byPostcode[ e.target && e.target.id ];
+		var id = e.target && e.target.id;
+		var g = byPostcode[ id ];
 		if ( ! g || ! isBrazil( g ) ) {
 			return;
 		}
@@ -249,7 +338,7 @@
 				s.cep = cep; // pre-filled (saved) address: only real typing triggers a lookup that rewrites it
 				return;
 			}
-			var retry = 'offline' === s.status && 'input' === e.type;
+			var retry = 'manual' === s.status && 'input' === e.type;
 			if ( cep !== s.cep || retry || 'short' === s.status || 'empty' === s.status ) {
 				lookup( g, cep );
 			}
@@ -299,19 +388,28 @@
 				continue;
 			}
 			var cep = digits( input.value );
+			var uf = cepUf( cep );
+			var stateEl = el( g.state );
 			var problem = '';
+			var target = input;
 			if ( cep.length && 8 !== cep.length ) {
 				problem = cfg.msg.short;
+			} else if ( 8 === cep.length && ! uf ) {
+				problem = cfg.msg.invalid;
 			} else if ( 8 === cep.length && unknown[ cep ] ) {
 				problem = cfg.msg.notFound;
+			} else if ( cfg.checkState && uf && stateEl && stateEl.value && stateEl.value !== uf ) {
+				// Mainly for the manual-entry fallback: the state must belong to the CEP (the server checks it too).
+				problem = cfg.msg.state.replace( '%s', uf );
+				target = stateEl;
 			}
 			if ( problem ) {
 				e.preventDefault();
 				e.stopPropagation();
 				e.stopImmediatePropagation();
-				message( input, problem, 'error' );
-				input.scrollIntoView( { block: 'center', behavior: 'smooth' } );
-				input.focus( { preventScroll: true } );
+				message( target, problem, 'error' );
+				( target.closest( '.form-row' ) || target ).scrollIntoView( { block: 'center', behavior: 'smooth' } );
+				target.focus( { preventScroll: true } );
 				return;
 			}
 		}
