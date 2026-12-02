@@ -103,3 +103,7 @@ devtools/catalog/**/*.mov
 devtools/catalog/**/*.csv
 devtools/catalog/**/*.json
 !devtools/catalog/**/*.schema.json
+
+# local AI caches
+__pycache__/
+*.pyc

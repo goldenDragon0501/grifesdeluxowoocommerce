@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Curadoria de Catálogo</title>
+<style>
+:root {
+  --emerald: #062D24; --emerald-2: #0B3D31; --gold: #C5A059; --champagne: #E5CF9A; --ivory: #FAF7EF;
+  --text: #1E2A26; --muted: #6B7470; --line: #E4DDCC; --card: #FFFFFF; --ok: #1F7A4D; --warn: #B7791F; --bad: #A33B3B;
+  --radius: 10px; --shadow: 0 6px 22px rgba(6, 45, 36, .08);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ivory); color: var(--text); font: 14px/1.45 "Segoe UI", Roboto, system-ui, sans-serif; }
+button, input, select, textarea { font: inherit; }
+header { position: sticky; top: 0; z-index: 20; background: var(--emerald); color: var(--ivory); border-bottom: 2px solid var(--gold); }
+.bar { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 18px; }
+.brand { font-family: Georgia, "Times New Roman", serif; font-size: 20px; letter-spacing: .02em; color: var(--champagne); margin-right: auto; }
+.brand small { display: block; font: 11px/1.2 "Segoe UI", sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: rgba(250, 247, 239, .8); }
+.stats b { color: var(--champagne); font-weight: 600; }
+.btn { border: 1px solid var(--gold); background: transparent; color: var(--champagne); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+.btn:hover { background: rgba(197, 160, 89, .15); }
+.btn.solid { background: var(--gold); color: var(--emerald); font-weight: 600; }
+.btn.dark { border-color: var(--emerald); color: var(--emerald); }
+.btn.dark.solid { background: var(--emerald); color: var(--ivory); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px 14px; background: var(--emerald-2); }
+.filters input, .filters select { background: var(--ivory); border: 1px solid var(--gold); border-radius: 6px; padding: 7px 10px; min-width: 0; }
+.filters input[type=search] { flex: 1 1 220px; }
+main { padding: 18px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; display: flex; flex-direction: column; }
+.card.sel { outline: 3px solid var(--gold); }
+.card.approved { border-color: var(--ok); } .card.rejected { opacity: .6; }
+.media { position: relative; aspect-ratio: 1; background: #EFEAE0; cursor: zoom-in; }
+.media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media .n { position: absolute; right: 8px; bottom: 8px; background: rgba(6, 45, 36, .85); color: var(--champagne); font-size: 12px; padding: 2px 8px; border-radius: 20px; }
+.media .chk { position: absolute; left: 8px; top: 8px; width: 22px; height: 22px; accent-color: var(--gold); }
+.badges { position: absolute; right: 8px; top: 8px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.badge { font-size: 11px; padding: 2px 7px; border-radius: 20px; background: var(--ivory); border: 1px solid var(--line); }
+.badge.review { background: #FFF3DC; border-color: var(--warn); color: #7A4F0C; }
+.badge.ok { background: #E3F3EA; border-color: var(--ok); color: var(--ok); }
+.badge.no { background: #F7E1E1; border-color: var(--bad); color: var(--bad); }
+.body { padding: 12px 14px 14px; display: grid; gap: 6px; }
+.pid { font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+.title { font-family: Georgia, serif; font-size: 17px; color: var(--emerald); }
+.meta { font-size: 12px; color: var(--muted); }
+.conf { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; } .conf i { display: block; height: 100%; background: var(--gold); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.row .btn { padding: 5px 10px; font-size: 12px; }
+.empty { padding: 40px; text-align: center; color: var(--muted); }
+/* drawer */
+.drawer { position: fixed; inset: 0; z-index: 50; display: none; }
+.drawer.open { display: block; }
+.drawer .bg { position: absolute; inset: 0; background: rgba(6, 45, 36, .55); }
+.panel { position: absolute; right: 0; top: 0; bottom: 0; width: min(920px, 100%); background: var(--ivory); overflow: auto; box-shadow: -10px 0 40px rgba(0,0,0,.25); }
+.panel-head { position: sticky; top: 0; background: var(--emerald); color: var(--ivory); padding: 14px 18px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--gold); z-index: 2; }
+.panel-head h2 { margin: 0 auto 0 0; font: 400 20px Georgia, serif; color: var(--champagne); }
+.panel-body { padding: 18px; display: grid; gap: 18px; }
+.gallery { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.shot { background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.shot img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; cursor: zoom-in; }
+.shot .cap { padding: 6px 8px; font-size: 11px; color: var(--muted); display: grid; gap: 4px; }
+.shot select { width: 100%; font-size: 11px; padding: 3px; }
+.form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.form input, .form select, .form textarea { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: #fff; color: var(--text); }
+.form textarea { min-height: 70px; grid-column: 1 / -1; }
+.evidence { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; font-size: 12.5px; }
+.evidence h3 { margin: 0 0 6px; font: 600 12px "Segoe UI"; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); }
+.lightbox { position: fixed; inset: 0; z-index: 80; background: rgba(6, 20, 16, .92); display: none; align-items: center; justify-content: center; }
+.lightbox.open { display: flex; }
+.lightbox img { max-width: 94vw; max-height: 88vh; border: 1px solid var(--gold); }
+.lightbox .x { position: absolute; top: 14px; right: 16px; }
+.selbar { position: sticky; bottom: 0; z-index: 15; background: var(--emerald); color: var(--ivory); padding: 10px 18px; display: none; gap: 10px; align-items: center; border-top: 2px solid var(--gold); }
+.selbar.show { display: flex; flex-wrap: wrap; }
+.note { font-size: 12px; color: var(--muted); padding: 0 18px 10px; }
+@media (max-width: 600px) {
+  .bar, .filters, main { padding-left: 12px; padding-right: 12px; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .title { font-size: 15px; }
+  .body { padding: 10px; }
+  .stats { display: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Grifes de Luxo<small>Curadoria do catálogo</small></div>
+    <div class="stats" id="stats"></div>
+    <button class="btn" id="btnExportJson">Exportar JSON</button>
+    <button class="btn" id="btnExportCsv">Exportar CSV</button>
+    <label class="btn" style="cursor:pointer">Importar<input type="file" id="importFile" accept=".json" hidden></label>
+  </div>
+  <div class="filters">
+    <input type="search" id="q" placeholder="Buscar por ID, marca, cor, texto lido…">
+    <select id="fCat"><option value="">Todas as categorias</option></select>
+    <select id="fBrand"><option value="">Todas as marcas</option></select>
+    <select id="fConf">
+      <option value="">Qualquer confiança</option><option value="high">Alta (≥ 75%)</option><option value="mid">Média (55–75%)</option><option value="low">Baixa (&lt; 55%)</option>
+    </select>
+    <select id="fStatus">
+      <option value="">Qualquer situação</option><option value="review">Precisa de revisão</option><option value="pending">Pendente</option>
+      <option value="approved">Aprovado</option><option value="rejected">Rejeitado</option>
+    </select>
+    <select id="fSort"><option value="date">Mais recentes</option><option value="conf">Menor confiança</option><option value="size">Mais fotos</option></select>
+  </div>
+</header>
+<p class="note" id="disclaimer">Sugestões geradas por modelos locais. Marca indicada por <b>texto impresso lido</b> = evidência forte; <b>"possível"</b> = apenas semelhança visual. Nada aqui comprova modelo ou autenticidade — confirme com o fornecedor antes de publicar.</p>
+<main><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>Nenhum produto com esses filtros.</div></main>
+<div class="selbar" id="selbar"><span id="selCount"></span><button class="btn solid" id="btnMerge">Juntar em um produto</button><button class="btn" id="btnClearSel">Limpar seleção</button></div>
+
+<div class="drawer" id="drawer"><div class="bg" data-close></div><div class="panel">
+  <div class="panel-head"><h2 id="dTitle"></h2>
+    <button class="btn" id="dApprove">Aprovar</button><button class="btn" id="dReject">Rejeitar</button><button class="btn" data-close>Fechar</button></div>
+  <div class="panel-body">
+    <div class="form" id="dForm"></div>
+    <div class="evidence" id="dEvidence"></div>
+    <div><h3 style="margin:0 0 10px;font:400 18px Georgia,serif;color:var(--emerald)">Fotos do produto</h3><div class="gallery" id="dGallery"></div></div>
+  </div>
+</div></div>
+<div class="lightbox" id="lightbox"><img alt=""><button class="btn x" data-lb-close>Fechar</button></div>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+  var DATA = window.CATALOG || { images: [], products: [], summary: {} };
+  var KEY = 'gl-curadoria-v1';
+  var CATS = ['Bolsas', 'Óculos', 'Sapatos', 'Jaquetas', 'Roupas', 'Outros acessórios', 'Não identificado'];
+  var BRANDS = ['Gucci', 'Louis Vuitton', 'Prada', 'Hermès', 'Chanel', 'Tiffany & Co.', 'Dior', 'Saint Laurent', 'Burberry', 'Moncler', 'Fendi',
+    'Balenciaga', 'Bottega Veneta', 'Celine', 'Miu Miu', 'Loewe', 'Valentino', 'Goyard', 'Versace', 'Givenchy', 'Outra marca', 'Desconhecida'];
+  var VERIF = ['Não verificado', 'Confirmado pelo fornecedor', 'Divergente'];
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var imgByFile = {}; DATA.images.forEach(function (i) { imgByFile[i.file] = i; });
+
+  /* ---------- state: AI proposal + reviewer edits (saved in this browser; export to share) ---------- */
+  var state;
+  function fresh() {
+    return { version: 1, products: DATA.products.map(function (p) {
+      return { id: p.product_id, images: p.images.slice(), category: p.category, brand: p.brand, brand_conf: p.brand_conf, colour: p.colour,
+        status: 'pendente', supplier: '', stock: '', price: '', model: '', model_verif: 'Não verificado', auth_verif: 'Não verificado', notes: '',
+        ai: { category: p.category, brand: p.brand, brand_conf: p.brand_conf, needs_review: p.needs_review, reasons: p.review_reasons, category_conf: p.category_conf } };
+    }) };
+  }
+  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) { state = null; }
+  if (!state || !state.products) { state = fresh(); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* private mode */ } render(); }
+  function byId(id) { return state.products.filter(function (p) { return p.id === id; })[0]; }
+  function nextId(cat) {
+    var code = { 'Bolsas': 'BOL', 'Óculos': 'OCU', 'Sapatos': 'SAP', 'Jaquetas': 'JAQ', 'Roupas': 'ROU', 'Outros acessórios': 'ACE', 'Não identificado': 'NID' }[cat] || 'NID';
+    var max = 0; state.products.forEach(function (p) { var m = p.id.match(new RegExp('^GL-' + code + '-(\\d+)')); if (m) { max = Math.max(max, +m[1]); } });
+    return 'GL-' + code + '-' + String(max + 1).padStart(4, '0');
+  }
+  function conf(p) { return p.ai.category_conf || 0; }
+  function thumb(f) { return 'thumbs/' + encodeURIComponent(f); }
+  function full(f) { return '../raw/images/' + encodeURIComponent(f); }
+
+  /* ---------- filters ---------- */
+  CATS.forEach(function (c) { $('#fCat').insertAdjacentHTML('beforeend', '<option>' + esc(c) + '</option>'); });
+  function brandOptions() {
+    var set = {}; state.products.forEach(function (p) { set[p.brand] = 1; });
+    var cur = $('#fBrand').value; $('#fBrand').innerHTML = '<option value="">Todas as marcas</option>' + Object.keys(set).sort().map(function (b) { return '<option>' + esc(b) + '</option>'; }).join('');
+    $('#fBrand').value = cur;
+  }
+  ['#q', '#fCat', '#fBrand', '#fConf', '#fStatus', '#fSort'].forEach(function (s) { $(s).addEventListener('input', render); });
+
+  var selected = {};
+  function visible() {
+    var q = $('#q').value.trim().toLowerCase(), c = $('#fCat').value, b = $('#fBrand').value, cf = $('#fConf').value, st = $('#fStatus').value;
+    var list = state.products.filter(function (p) {
+      if (!p.images.length) { return false; }
+      if (c && p.category !== c) { return false; }
+      if (b && p.brand !== b) { return false; }
+      var k = conf(p);
+      if (cf === 'high' && k < .75) { return false; } if (cf === 'mid' && (k < .55 || k >= .75)) { return false; } if (cf === 'low' && k >= .55) { return false; }
+      if (st === 'review' && !(p.ai.needs_review && p.status === 'pendente')) { return false; }
+      if (st === 'pending' && p.status !== 'pendente') { return false; }
+      if (st === 'approved' && p.status !== 'aprovado') { return false; }
+      if (st === 'rejected' && p.status !== 'rejeitado') { return false; }
+      if (q) {
+        var hay = [p.id, p.category, p.brand, p.colour, p.model, p.supplier, p.notes].concat(p.images.map(function (f) { var i = imgByFile[f] || {}; return (i.ocr_text || '') + ' ' + f; })).join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) { return false; }
+      }
+      return true;
+    });
+    var s = $('#fSort').value;
+    list.sort(function (a, b2) {
+      if (s === 'conf') { return conf(a) - conf(b2); }
+      if (s === 'size') { return b2.images.length - a.images.length; }
+      var da = (imgByFile[a.images[0]] || {}).published || '', db = (imgByFile[b2.images[0]] || {}).published || '';
+      return db.localeCompare(da);
+    });
+    return list;
+  }
+
+  /* ---------- grid ---------- */
+  function render() {
+    brandOptions();
+    var list = visible(), grid = $('#grid');
+    grid.innerHTML = list.map(function (p) {
+      var k = Math.round(conf(p) * 100);
+      var badges = [];
+      if (p.status === 'aprovado') { badges.push('<span class="badge ok">Aprovado</span>'); }
+      else if (p.status === 'rejeitado') { badges.push('<span class="badge no">Rejeitado</span>'); }
+      else if (p.ai.needs_review) { badges.push('<span class="badge review">Revisar</span>'); }
+      var brandTxt = p.brand + (p.brand_conf === 'possível' ? ' (possível)' : '');
+      return '<article class="card' + (selected[p.id] ? ' sel' : '') + (p.status === 'aprovado' ? ' approved' : '') + (p.status === 'rejeitado' ? ' rejected' : '') + '" data-id="' + esc(p.id) + '">' +
+        '<div class="media" data-open="' + esc(p.id) + '"><img loading="lazy" src="' + thumb(p.images[0]) + '" alt="">' +
+        '<input type="checkbox" class="chk" title="Selecionar para juntar" data-sel="' + esc(p.id) + '"' + (selected[p.id] ? ' checked' : '') + '>' +
+        '<div class="badges">' + badges.join('') + '</div><span class="n">' + p.images.length + ' foto' + (p.images.length > 1 ? 's' : '') + '</span></div>' +
+        '<div class="body"><span class="pid">' + esc(p.id) + '</span><span class="title">' + esc(p.category) + ' · ' + esc(brandTxt) + '</span>' +
+        '<span class="meta">Cor: ' + esc(p.colour) + ' · Confiança da categoria ' + k + '%</span><div class="conf"><i style="width:' + k + '%"></i></div>' +
+        '<div class="row"><button class="btn dark" data-open="' + esc(p.id) + '">Abrir</button><button class="btn dark" data-approve="' + esc(p.id) + '">Aprovar</button><button class="btn dark" data-reject="' + esc(p.id) + '">Rejeitar</button></div>' +
+        '</div></article>';
+    }).join('');
+    $('#empty').hidden = list.length > 0;
+    var live = state.products.filter(function (p) { return p.images.length; });
+    var nImg = live.reduce(function (a, p) { return a + p.images.length; }, 0);
+    $('#stats').innerHTML = '<span><b>' + live.length + '</b> produtos</span><span><b>' + nImg + '</b> fotos</span>' +
+      '<span><b>' + live.filter(function (p) { return p.status === 'aprovado'; }).length + '</b> aprovados</span>' +
+      '<span><b>' + live.filter(function (p) { return p.ai.needs_review && p.status === 'pendente'; }).length + '</b> para revisar</span>' +
+      '<span>exibindo <b>' + list.length + '</b></span>';
+    var n = Object.keys(selected).length; $('#selbar').classList.toggle('show', n > 0); $('#selCount').textContent = n + ' selecionado(s)';
+    if (openId) { renderDrawer(); }
+  }
+
+  /* ---------- actions ---------- */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (t.matches('[data-sel]')) { e.stopPropagation(); if (t.checked) { selected[t.dataset.sel] = 1; } else { delete selected[t.dataset.sel]; } render(); return; }
+    var o = t.closest('[data-open]'); if (o && !t.matches('input')) { openDrawer(o.dataset.open); return; }
+    if (t.dataset.approve) { setStatus(t.dataset.approve, 'aprovado'); return; }
+    if (t.dataset.reject) { setStatus(t.dataset.reject, 'rejeitado'); return; }
+    if (t.matches('[data-close]')) { closeDrawer(); return; }
+    if (t.matches('[data-lb]')) { lightbox(t.dataset.lb); return; }
+    if (t.matches('[data-lb-close]') || t.id === 'lightbox') { $('#lightbox').classList.remove('open'); return; }
+  });
+  function setStatus(id, s) { var p = byId(id); p.status = p.status === s ? 'pendente' : s; save(); }
+  $('#btnClearSel').onclick = function () { selected = {}; render(); };
+  $('#btnMerge').onclick = function () {
+    var ids = Object.keys(selected); if (ids.length < 2) { alert('Selecione pelo menos dois produtos para juntar.'); return; }
+    var target = byId(ids[0]);
+    ids.slice(1).forEach(function (id) { var p = byId(id); target.images = target.images.concat(p.images); p.images = []; p.status = 'pendente'; });
+    target.notes = (target.notes ? target.notes + '\n' : '') + 'Juntado com: ' + ids.slice(1).join(', ');
+    selected = {}; save();
+  };
+
+  /* ---------- drawer (product editor) ---------- */
+  var openId = null;
+  function openDrawer(id) { openId = id; $('#drawer').classList.add('open'); document.body.style.overflow = 'hidden'; renderDrawer(); }
+  function closeDrawer() { openId = null; $('#drawer').classList.remove('open'); document.body.style.overflow = ''; }
+  function field(label, key, type, options) {
+    var p = byId(openId), v = p[key] == null ? '' : p[key];
+    if (type === 'select') {
+      return '<label>' + label + '<select data-f="' + key + '">' + options.map(function (o) { return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select></label>';
+    }
+    if (type === 'textarea') { return '<label style="grid-column:1/-1">' + label + '<textarea data-f="' + key + '">' + esc(v) + '</textarea></label>'; }
+    return '<label>' + label + '<input type="' + type + '" data-f="' + key + '" value="' + esc(v) + '"' + (key === 'price' ? ' placeholder="Preenchido pela Flávia"' : '') + '></label>';
+  }
+  function renderDrawer() {
+    var p = byId(openId); if (!p) { return closeDrawer(); }
+    $('#dTitle').textContent = p.id + ' · ' + p.images.length + ' foto(s)';
+    $('#dApprove').textContent = p.status === 'aprovado' ? 'Aprovado ✓' : 'Aprovar';
+    $('#dReject').textContent = p.status === 'rejeitado' ? 'Rejeitado ✓' : 'Rejeitar';
+    var brands = BRANDS.indexOf(p.brand) < 0 ? [p.brand].concat(BRANDS) : BRANDS;
+    $('#dForm').innerHTML = field('Categoria', 'category', 'select', CATS) + field('Marca', 'brand', 'select', brands) + field('Cor', 'colour', 'text') +
+      field('Modelo (somente se confirmado)', 'model', 'text') + field('Fornecedor', 'supplier', 'text') +
+      field('Estoque confirmado', 'stock', 'select', ['', 'Sim', 'Não', 'Sob consulta']) + field('Preço (R$)', 'price', 'text') +
+      field('Verificação do modelo', 'model_verif', 'select', VERIF) + field('Verificação de autenticidade', 'auth_verif', 'select', VERIF) +
+      field('Observações', 'notes', 'textarea');
+    var ocrs = {}; p.images.forEach(function (f) { var i = imgByFile[f] || {}; (i.brand_ocr || []).forEach(function (b) { ocrs[b] = 1; }); });
+    var vis = {}; p.images.forEach(function (f) { var i = imgByFile[f] || {}; if (i.brand_visual) { vis[i.brand_visual] = (vis[i.brand_visual] || 0) + 1; } });
+    var visTop = Object.keys(vis).sort(function (a, b) { return vis[b] - vis[a]; })[0];
+    $('#dEvidence').innerHTML = '<h3>Evidências da sugestão automática</h3>' +
+      (visTop && !Object.keys(ocrs).length ? '<div>Palpite visual (não confiável — acertou ~38% nos testes): ' + esc(visTop) + '</div>' : '') +
+      '<div>Categoria sugerida: <b>' + esc(p.ai.category) + '</b> (' + Math.round(p.ai.category_conf * 100) + '%) · Marca sugerida: <b>' + esc(p.ai.brand) + '</b> — ' +
+      (p.ai.brand_conf === 'alta' ? 'texto impresso lido nas fotos' : p.ai.brand_conf === 'possível' ? 'apenas semelhança visual (não é prova)' : 'sem evidência') + '</div>' +
+      (Object.keys(ocrs).length ? '<div>Marcas lidas por OCR: ' + esc(Object.keys(ocrs).join(', ')) + '</div>' : '') +
+      (p.ai.reasons && p.ai.reasons.length ? '<div style="color:#7A4F0C">Motivos para revisão: ' + esc(p.ai.reasons.join('; ')) + '</div>' : '');
+    var others = state.products.filter(function (x) { return x.images.length && x.id !== p.id; }).map(function (x) { return x.id; });
+    $('#dGallery').innerHTML = p.images.map(function (f) {
+      var i = imgByFile[f] || {};
+      return '<div class="shot"><img loading="lazy" src="' + thumb(f) + '" data-lb="' + esc(f) + '" alt="">' +
+        '<div class="cap"><span>' + esc((i.published || '').replace('T', ' ')) + ' · ' + esc(i.resolution || '') + '</span>' +
+        (i.multi_product ? '<span style="color:#7A4F0C">Pode conter mais de um produto</span>' : '') +
+        '<select data-move="' + esc(f) + '"><option value="">Mover esta foto…</option><option value="__new">→ Novo produto (separar)</option>' +
+        others.map(function (o) { return '<option>' + esc(o) + '</option>'; }).join('') + '</select></div></div>';
+    }).join('');
+  }
+  $('#dForm').addEventListener('input', function (e) { var k = e.target.dataset.f; if (!k) { return; } byId(openId)[k] = e.target.value; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (x) {} });
+  $('#dForm').addEventListener('change', function () { render(); });
+  $('#dGallery').addEventListener('change', function (e) {
+    var f = e.target.dataset.move, to = e.target.value; if (!f || !to) { return; }
+    var p = byId(openId); p.images = p.images.filter(function (x) { return x !== f; });
+    if (to === '__new') {
+      var np = JSON.parse(JSON.stringify(p)); np.id = nextId(p.category); np.images = [f]; np.status = 'pendente'; np.notes = 'Separado de ' + p.id;
+      state.products.push(np);
+    } else { byId(to).images.push(f); }
+    if (!p.images.length) { closeDrawer(); }
+    save();
+  });
+  $('#dApprove').onclick = function () { setStatus(openId, 'aprovado'); };
+  $('#dReject').onclick = function () { setStatus(openId, 'rejeitado'); };
+  function lightbox(f) { var lb = $('#lightbox'); lb.querySelector('img').src = full(f); lb.classList.add('open'); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { $('#lightbox').classList.remove('open'); closeDrawer(); } });
+
+  /* ---------- export / import ---------- */
+  function download(name, text, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name; a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); }
+  $('#btnExportJson').onclick = function () { download('curadoria-catalogo.json', JSON.stringify(state, null, 2), 'application/json'); };
+  $('#btnExportCsv').onclick = function () {
+    var cols = ['id', 'status', 'category', 'brand', 'colour', 'model', 'supplier', 'stock', 'price', 'model_verif', 'auth_verif', 'notes', 'images'];
+    var q = function (v) { v = String(v == null ? '' : v); return '"' + v.replace(/"/g, '""') + '"'; };
+    var lines = [cols.join(';')].concat(state.products.filter(function (p) { return p.images.length; }).map(function (p) {
+      return cols.map(function (c) { return q(c === 'images' ? p.images.join(' | ') : p[c]); }).join(';');
+    }));
+    download('curadoria-catalogo.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
+  };
+  $('#importFile').addEventListener('change', function (e) {
+    var file = e.target.files[0]; if (!file) { return; }
+    file.text().then(function (t) { var s = JSON.parse(t); if (!s.products) { throw new Error('arquivo inválido'); } state = s; save(); alert('Curadoria importada.'); })
+      .catch(function (err) { alert('Não foi possível importar: ' + err.message); });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
