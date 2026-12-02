@@ -1,4 +1,4 @@
-<#
+﻿<#
   PRODUCTION (grifesdeluxo.com) – checkout fixes of release-20261202-1 via the WordPress/WooCommerce REST API.
     .\devtools\live\checkout-fix.ps1            # READ-ONLY: checks access, saves a backup, prints the plan
     .\devtools\live\checkout-fix.ps1 -Apply     # applies the plan (only after the owner's approval)

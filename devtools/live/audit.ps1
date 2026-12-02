@@ -1,4 +1,4 @@
-<#
+﻿<#
   READ-ONLY public audit of the live store (what any visitor sees; no login, no admin, no orders).
     .\devtools\live\audit.ps1
   Checks installed code versions (asset ?ver=), intro, boleto wording, cart/checkout layout, privacy text,
