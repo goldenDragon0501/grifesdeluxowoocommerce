@@ -1,0 +1,55 @@
+{
+  "_about": "Published specifications of candidate models, exactly as stated by the cited source (no estimates). Collected 2026-12-03 through a web-search index because the official pages (louisvuitton.com, gucci.com) and Mytheresa answer 'Access denied'/bot-block to this server; values were NOT read on the page itself -> status 'fonte_indexada'. A product receives measurements only after its size variant is confirmed; conflicting sources are flagged, never averaged. Order of dimensions as written by the source.",
+  "reliability_scale": {"oficial": "site oficial da marca", "varejista_autorizado": "varejista autorizado da marca", "revenda": "revendedor de seminovos", "desconhecida": "fonte sem credibilidade verificada"},
+  "families": {
+    "Louis Vuitton|Neverfull": {
+      "official_name": "Neverfull",
+      "type": "tote",
+      "sizes": {
+        "PM": {"dims_cm": {"comprimento": 29, "altura": 21, "largura": 12}, "order": "Comprimento x Altura x Largura",
+               "sources": [{"url": "https://au.louisvuitton.com/eng-au/products/neverfull-pm-nvprod5350107v/M46979", "site": "louisvuitton.com (AU)", "reliability": "oficial", "value": "29 x 21 x 12 cm"},
+                           {"url": "https://us.louisvuitton.com/eng-us/products/neverfull-pm-monogram-nvprod5350107v/M46979", "site": "louisvuitton.com (US)", "reliability": "oficial", "value": "11.4 x 8.3 x 4.7 inches"}],
+               "status": "fonte_indexada", "conflict": null},
+        "MM": {"dims_cm": {"comprimento": 31, "altura": 28, "largura": 14}, "order": "Comprimento x Altura x Largura",
+               "sources": [{"url": "https://eu.louisvuitton.com/eng-e1/products/neverfull-mm-monogram-007653/M41177", "site": "louisvuitton.com (EU)", "reliability": "oficial", "value": "31 x 28 x 14 cm"},
+                           {"url": "https://eu.louisvuitton.com/eng-e1/products/neverfull-mm-monogram-empreinte-nvprod2790031v/M13758", "site": "louisvuitton.com (EU)", "reliability": "oficial", "value": "47 x 28 x 14 cm (Length x Height x Width)"}],
+               "status": "fonte_indexada", "conflict": "Comprimento 31 cm vs 47 cm em páginas oficiais diferentes (provável medida na base vs no topo) - confirmar na página do código exato"},
+        "GM": {"dims_cm": null, "order": "Comprimento x Altura x Largura",
+               "sources": [{"url": "https://fr-int.louisvuitton.com/eng-e1/products/neverfull-gm-g00-007652/M40990", "site": "louisvuitton.com (FR)", "reliability": "oficial", "value": "39 x 32 x 19 cm"},
+                           {"url": "https://br-int.louisvuitton.com/eng-e1/products/neverfull-gm-d00-nvprod5350105v/N40597", "site": "louisvuitton.com (BR)", "reliability": "oficial", "value": "39 x 32 x 19 cm"},
+                           {"url": "https://eu.louisvuitton.com/eng-e1/products/neverfull-gm-damier-azur-canvas-nvprod5350106v/N40602", "site": "louisvuitton.com (EU)", "reliability": "oficial", "value": "55 x 32 x 19 cm"}],
+               "status": "conflito", "conflict": "Comprimento 39 cm vs 55 cm em páginas oficiais diferentes"}
+      }
+    },
+    "Gucci|Ophidia Backpack": {
+      "official_name": "Ophidia GG backpack",
+      "type": "mochila",
+      "sizes": {
+        "small": {"dims_cm": {"largura": 22, "altura": 29, "profundidade": 15}, "order": "L x A x P",
+                  "sources": [{"url": "https://julian-fashion.com/EN-US/product/291243/gucci/backpacks/ophidia_small_backpack", "site": "Julian Fashion", "reliability": "varejista_autorizado", "value": "W 22 x H 29 x D 15 cm (cod. 547965)"},
+                              {"url": "https://www.bagborroworsteal.com/mobile/handbags/gucci-gg-supreme-ophidia-small-backpack/166441//0", "site": "Bag Borrow or Steal", "reliability": "revenda", "value": "profundidade 4 in (~10 cm)"}],
+                  "status": "conflito", "conflict": "Profundidade 15 cm vs ~10 cm"},
+        "medium": {"dims_cm": {"altura": 42, "largura_min": 25, "largura_max": 41, "profundidade": 20, "alca_ombro_min": 45, "alca_ombro_max": 84}, "order": "A, L, P",
+                   "sources": [{"url": "https://www.mytheresa.com/at/en/men/gucci-ophidia-gg-medium-backpack-brown-p00471147", "site": "Mytheresa", "reliability": "varejista_autorizado", "value": "Height 42 cm, width 25-41 cm, depth 20 cm, shoulder strap 45-84 cm"}],
+                   "status": "fonte_indexada", "conflict": null},
+        "large": {"dims_cm": {"altura": 42, "largura_max": 35, "profundidade_max": 12.5, "alca_mao": 20}, "order": "A, L, P",
+                  "sources": [{"url": "https://www.mytheresa.com/nl/en/men/gucci-ophidia-gg-canvas-large-backpack-beige-p01174466", "site": "Mytheresa", "reliability": "varejista_autorizado", "value": "Height 42 cm, max. width 32/35 cm, max. depth 12.5 cm, handle 20 cm"}],
+                  "status": "fonte_indexada", "conflict": "largura máx. citada como 32/35 cm"}
+      }
+    },
+    "Gucci|Dionysus": {
+      "official_name": "Dionysus GG Supreme",
+      "type": "bolsa de ombro",
+      "sizes": {
+        "small": {"dims_cm": null, "order": "A, L, P",
+                  "sources": [{"url": "https://www.mytheresa.com/au/en/women/gucci-dionysus-gg-small-shoulder-bag-beige-p00488026", "site": "Mytheresa", "reliability": "varejista_autorizado", "value": "Height 13.5 cm, width 25 cm, depth 6.5 cm, chain 72-120 cm"},
+                              {"url": "https://bagista.co.uk/products/dionysus-gg-supreme-small", "site": "Bagista", "reliability": "revenda", "value": "Height 17 cm, width 28 cm, depth 9 cm"},
+                              {"url": "https://www.fashionphile.com/products/gucci-gg-supreme-monogram-small-dionysus-shoulder-bag-black-1392286", "site": "Fashionphile", "reliability": "revenda", "value": "10.75 x 6.5 x 3 in; drop 8.5 / 14.5 in"}],
+                  "status": "conflito", "conflict": "Medidas do tamanho 'small' divergem entre fontes (25 x 13,5 x 6,5 vs 28 x 17 x 9 cm) - existem gerações diferentes"},
+        "mini": {"dims_cm": {"largura": 16.5, "altura": 10, "profundidade": 5, "alca_max": 125}, "order": "L, A, P",
+                 "sources": [{"url": "https://www.net-a-porter.com/en-us/shop/product/gucci/bags/mini-bags/dionysus-mini-glossed-textured-leather-shoulder-bag/1647597339941373", "site": "Net-a-Porter", "reliability": "varejista_autorizado", "value": "Width 16.5 cm, height 10 cm, depth 5 cm, max strap 125 cm (versão em couro)"}],
+                 "status": "fonte_indexada", "conflict": "medida de uma versão em couro, não GG Supreme"}
+      }
+    }
+  }
+}
