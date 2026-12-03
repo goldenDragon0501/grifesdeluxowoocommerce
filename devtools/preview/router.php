@@ -25,6 +25,22 @@ $deny = static function ( int $code = 404 ): bool {
 	return true;
 };
 
+// Password gate for EVERY request (pages, API, static files). Credentials live outside the repo in
+// C:/devstack/secrets/preview-auth.php (returns ['user' => ..., 'hash' => password_hash(...)]). Fails closed.
+$auth = is_readable( 'C:/devstack/secrets/preview-auth.php' ) ? require 'C:/devstack/secrets/preview-auth.php' : null;
+$hdr  = (string) ( $_SERVER['HTTP_AUTHORIZATION'] ?? '' );
+$cred = str_starts_with( $hdr, 'Basic ' ) ? explode( ':', (string) base64_decode( substr( $hdr, 6 ) ), 2 ) : array( $_SERVER['PHP_AUTH_USER'] ?? '', $_SERVER['PHP_AUTH_PW'] ?? '' );
+if ( ! is_array( $auth ) || empty( $auth['hash'] ) || count( $cred ) < 2 || ! hash_equals( (string) $auth['user'], (string) $cred[0] ) || ! password_verify( (string) $cred[1], (string) $auth['hash'] ) ) {
+	usleep( 400000 ); // slows down guessing
+	http_response_code( 401 );
+	header( 'WWW-Authenticate: Basic realm="Grifes de Luxo - previa privada", charset="UTF-8"' );
+	header( 'Content-Type: text/plain; charset=utf-8' );
+	header( 'Cache-Control: no-store' );
+	echo "Prévia privada. Informe o usuário e a senha recebidos.\n";
+	return true;
+}
+unset( $auth, $hdr, $cred );
+
 if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', array( 'GET', 'HEAD', 'POST' ), true ) ) {
 	return $deny( 405 );
 }

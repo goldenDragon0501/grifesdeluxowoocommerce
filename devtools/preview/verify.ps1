@@ -1,4 +1,4 @@
-<#
+﻿<#
   Security + functionality checks for the CLIENT PREVIEW. Exit code 1 on any failure.
     .\devtools\preview\verify.ps1 -Local      # against 127.0.0.1:8091 exactly as Cloudflare calls it (Host + X-Forwarded-Proto)
     .\devtools\preview\verify.ps1 -External   # against https://<hostname>: every path must be stopped by Cloudflare Access
@@ -12,11 +12,22 @@ $script:fail = 0; $script:pass = 0
 function Test-Result([bool]$ok, [string]$label) {
     if ($ok) { $script:pass++; Write-Host ("  ok    {0}" -f $label) } else { $script:fail++; Write-Host ("  FAIL  {0}" -f $label) -ForegroundColor Red }
 }
+function Invoke-Ext([string]$url) {   # external HTTPS via .NET (Windows curl 8.8 + Schannel fails with error 43 here)
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $rq = [Net.WebRequest]::Create($url); $rq.AllowAutoRedirect = $false; $rq.Proxy = $null; $rq.Timeout = 30000
+    try { $rs = $rq.GetResponse() } catch [Net.WebException] { $rs = $_.Exception.Response }
+    if (-not $rs) { return [pscustomobject]@{ Code = 0; Body = ''; Head = '' } }
+    $sr = New-Object IO.StreamReader($rs.GetResponseStream()); $b = $sr.ReadToEnd(); $sr.Close()
+    $h = ($rs.Headers.AllKeys | ForEach-Object { "${_}: $($rs.Headers[$_])" }) -join "`n"; $code = [int]$rs.StatusCode; $rs.Close()
+    [pscustomobject]@{ Code = $code; Body = $b; Head = $h }
+}
 function Invoke-Req([string]$path, [string]$method = 'GET', [string]$body = '') {
+    if (-not $Local) { return Invoke-Ext "https://$hostName$path" }
     $tmpBody = [IO.Path]::GetTempFileName(); $tmpHead = [IO.Path]::GetTempFileName()
     $a = @('-s', '-o', $tmpBody, '-D', $tmpHead, '-w', '%{http_code}', '-X', $method, '--max-time', '60')
+    if ($Local -and -not $script:noAuth) { $a += @('-u', $script:basic) }
     if ($Local) { $a += @('-H', "Host: $hostName", '-H', 'X-Forwarded-Proto: https', "http://127.0.0.1:8091$path") }
-    else { $a += @("https://$hostName$path") }
+    else { $a += @('-4', '--noproxy', '*', "https://$hostName$path") }   # IPv4; ignore the local outbound-block proxy (wp.ps1)
     if ($body) { $a = @('-H', 'Content-Type: application/json', '--data', $body) + $a }
     $code = & $curl @a
     $r = [pscustomobject]@{ Code = [int]$code; Body = [IO.File]::ReadAllText($tmpBody, [Text.Encoding]::UTF8); Head = [IO.File]::ReadAllText($tmpHead) }
@@ -26,26 +37,45 @@ function Invoke-Req([string]$path, [string]$method = 'GET', [string]$body = '') 
 
 if ($External) {
     Write-Host "External checks: https://$hostName (unauthenticated - Cloudflare Access must stop every request)"
-    foreach ($p in '/', '/conceitos/', '/wp-admin/', '/wp-login.php', '/wp-json/wc/store/v1/products', '/wp-content/themes/grifes-luxe/style.css', '/robots.txt') {
+    foreach ($p in '/', '/shop/?departamento=bolsas', '/wp-admin/', '/wp-login.php', '/wp-json/wc/store/v1/products', '/wp-content/themes/grifes-luxe/style.css', '/robots.txt') {
         $r = Invoke-Req $p
+        if ($p -eq '/robots.txt' -and $r.Code -eq 200) {   # Cloudflare may answer robots.txt itself: only crawler rules allowed
+            $txt = ($r.Body -split "`n" | Where-Object { $_ -match '\S' -and $_ -notmatch '^\s*#' }) -join ' | '
+            Test-Result ($r.Body -match '(?im)^\s*Disallow:\s*/\s*$' -and $r.Body -notmatch '<|wp-|grifes|sitemap') ("/robots.txt answered by Cloudflare (crawler rules only): {0}" -f $txt.Substring(0, [Math]::Min(120, $txt.Length)))
+            continue
+        }
         $toLogin = ($r.Code -in 302, 303, 401, 403) -and ($r.Head -match '(?im)^location:.*cloudflareaccess\.com' -or $r.Body -match 'cloudflareaccess|Cloudflare Access' -or $r.Head -match '(?im)^www-authenticate')
-        Test-Result $toLogin ("{0,-48} -> {1} (Access login required)" -f $p, $r.Code)
+        Test-Result $toLogin ("{0,-48} -> {1} (login required)" -f $p, $r.Code)
     }
+    # with the client login the store opens through the tunnel
+    $basic = (Get-Content "$Stack\secrets\preview-login.txt" -TotalCount 1).Trim()
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $rq = [Net.WebRequest]::Create("https://$hostName/shop/?departamento=bolsas"); $rq.Proxy = $null; $rq.Timeout = 60000
+    $rq.Headers['Authorization'] = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($basic))
+    try { $rs = $rq.GetResponse(); $sr = New-Object IO.StreamReader($rs.GetResponseStream(), [Text.Encoding]::UTF8); $b = $sr.ReadToEnd(); $sr.Close(); $code = [int]$rs.StatusCode } catch { $code = 0; $b = '' }
+    $nb = ([regex]::Matches($b, 'class="[^"]*gl-card[ "]')).Count
+    Test-Result ($code -eq 200 -and $nb -eq 16) "with login: Bolsas page through the tunnel ($code, $nb cards)"
 } else {
     Write-Host "Local checks: 127.0.0.1:8091 as https://$hostName"
+    # Password gate: without (or with wrong) credentials every path answers 401
+    $script:basic = (Get-Content "$Stack\secrets\preview-login.txt" -TotalCount 1).Trim()   # "user:password"
+    $script:noAuth = $true
+    foreach ($p in '/', '/shop/', '/wp-json/wc/store/v1/products', '/wp-content/themes/grifes-luxe/style.css', '/robots.txt') {
+        $r = Invoke-Req $p; Test-Result ($r.Code -eq 401 -and $r.Head -match '(?im)^www-authenticate: Basic') ("no password -> 401: {0}" -f $p)
+    }
+    $script:noAuth = $false; $saved = $script:basic; $script:basic = ($saved -split ':')[0] + ':wrong-password'
+    $r = Invoke-Req '/'; Test-Result ($r.Code -eq 401) 'wrong password -> 401'
+    $script:basic = $saved
     # Must work
     $homePage = Invoke-Req '/?intro=0'
     Test-Result ($homePage.Code -eq 200 -and $homePage.Body -match 'gl-header') 'home page renders (200)'
-    foreach ($k in 'a', 'b', 'c') {
-        $cls = @{ a = 'sp--vitrine'; b = 'sp--editorial'; c = 'sp--galeria' }[$k]
-        $r = Invoke-Req "/?intro=1&conceito=$k"
-        Test-Result ($r.Code -eq 200 -and $r.Body -match $cls) "concept $k renders ($cls)"
-    }
-    $sel = Invoke-Req '/conceitos/'
-    Test-Result ($sel.Code -eq 200 -and $sel.Body -match 'Escolha a') 'concept selector /conceitos/ (pt-BR)'
+    $sel = Invoke-Req '/shop/?departamento=bolsas'
+    $nb = ([regex]::Matches($sel.Body, 'class="[^"]*gl-card[ "]')).Count
+    Test-Result ($sel.Code -eq 200 -and $nb -eq 16 -and ([regex]::Matches($sel.Body, 'Preço sob consulta')).Count -ge 16) "Bolsas: 16 handbags, 'Preço sob consulta' ($nb cards)"
+    Test-Result (-not ($sel.Body -match 'data-gl-add=')) 'Bolsas: no add-to-bag buttons'
     $prodUrl = ([regex]::Match($homePage.Body, "https://$([regex]::Escape($hostName))/produto/[^""'#?]+")).Value
     if (-not $prodUrl) { $prodUrl = ([regex]::Match($homePage.Body, "https://$([regex]::Escape($hostName))/product/[^""'#?]+")).Value }
-    if ($prodUrl) { $pr = Invoke-Req ($prodUrl -replace "^https://[^/]+", ''); Test-Result ($pr.Code -eq 200 -and $pr.Body -match 'woocommerce-Price-amount') "product page renders with price ($($prodUrl -replace '^https://[^/]+',''))" }
+    if ($prodUrl) { $pr = Invoke-Req ($prodUrl -replace "^https://[^/]+", ''); Test-Result ($pr.Code -eq 200 -and $pr.Body -match 'woocommerce-Price-amount|Preço sob consulta') "product page renders with price or 'sob consulta' ($($prodUrl -replace '^https://[^/]+',''))" }
     else { Test-Result $false 'found a product link on the home page' }
     $api = Invoke-Req '/wp-json/wc/store/v1/products?per_page=1'
     Test-Result ($api.Code -eq 200) 'Store API product listing (cart/quick add) works'

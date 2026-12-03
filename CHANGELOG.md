@@ -18,6 +18,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
   consult-only products; selected department's chips first.
 - Tests: `devtools/catalog/test-bags-site.ps1` 16/16 (desktop + 390 px, purchase refused via URL and Store API,
   jackets still purchasable); catalog-verify: 16 ADDED + term changes only, 168 existing items unchanged.
+- Client preview (approved 2026-12-03: temporary link from this PC): `devtools/preview/start-quick.ps1` starts a
+  Cloudflare quick tunnel to the sanitized preview copy (no orders/customers/accounts/credentials) behind an HTTP
+  password gate in `devtools/preview/router.php` (every page, API call and file; fails closed; login only in
+  `C:\devstack\secrets\`). Self-check 60/60 local + 8/8 through the tunnel; any failure stops everything.
+  Stop: `devtools/preview/stop.ps1` (link dies immediately). External checks use .NET (Windows curl 8.8 fails on HTTPS here).
 ### Changed — mobile footer centred (grifes-luxe 1.3.4; local, awaiting the owner's review, NOT deployed)
 - Phones (< 600px, single-column footer): logo, tagline, Coleção / Marcas / Atendimento / Pagamento titles and
   links, payment rows (icon + label together, each row centred) and the copyright are centred; short gold rule
