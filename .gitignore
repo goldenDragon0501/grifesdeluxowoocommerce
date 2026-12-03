@@ -102,6 +102,7 @@ devtools/catalog/**/*.mp4
 devtools/catalog/**/*.mov
 devtools/catalog/**/*.csv
 devtools/catalog/**/*.json
+!devtools/catalog/research/model-specs.json   # public specifications + source URLs only (no supplier data)
 !devtools/catalog/**/*.schema.json
 
 # local AI caches
