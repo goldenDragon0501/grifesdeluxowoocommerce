@@ -5,6 +5,39 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — client collaborative catalog review "Central de Seleção de Produtos" (dev tooling; store catalog unchanged)
+- `devtools/catalog/review-app/`: mobile-first PT-BR web app at `/catalogo-revisao/` on the private preview (same
+  Cloudflare tunnel, routed before the preview Basic-auth gate). Own login with two roles (cliente `flavia`, admin),
+  bcrypt hashes outside the repo, session cookie (HttpOnly, SameSite=Strict, Secure), CSRF token + Origin check on
+  every write, login throttling, noindex, CSP, no paths/hashes in client responses, images served only by id.
+- All 434 supplier photos: "Produtos agrupados" (210 groups seeded from the AI grouping + the 16 store groupings +
+  the V2 pilot merges; 19 earlier ids kept as "mesclado") and "Todas as fotos" (whole collection, photos without a
+  product, uploads). Categories incl. Mochilas (lower priority), Marca a confirmar, selected/rejected; filters by
+  brand, situation (IA / selecionados / corrigidos / aguardando / descartados), publication date; requested
+  collection block Gucci / LV / Prada / Hermès x/10; progress counters; "continuar de onde parou".
+- Editing of every field (partial saves), "Quero este produto / Precisa de correção / Não quero este produto",
+  sales priority, uncertainty labels (Marca/Modelo/Medidas a confirmar, Fotos a conferir) with explicit confirm;
+  AI suggestions shown as suggestions only. Researched size tables can fill measurements on request.
+- Photos: swipe gallery, fullscreen viewer with zoom (originals), main photo, reorder, remove (photo stays in the
+  collection), add from the collection with automatic suggestions, "pertence a outro produto", separate into a new
+  product, merge products, mark duplicate, photo notes, phone uploads (JPEG/PNG/WebP ≤ 15 MB, validated, original
+  kept byte-for-byte in `C:\devstack\catalog\review\uploads\`, SHA-256 duplicate detection, similar-product hints).
+- Server-side persistence (SQLite `C:\devstack\catalog\review\review.db`): AI originals kept separately from edits,
+  every change logged (product, field, old, new, role, user, time), undo per change, field-level conflict detection
+  between client and admin, autosave + explicit save, hourly backups (72 kept) + manual backup.
+- Admin view `/catalogo-revisao/admin/`: client changes with before/after (photo diffs as thumbnails), accept /
+  undo / open, lists (selected, rejected, corrected, questions, duplicates, prices, uploads), "antes e depois"
+  per product, JSON + CSV exports (preliminary, selected, corrected, rejected, missing photos / measurements /
+  supplier, priced, grouping) and a WooCommerce **draft** CSV (Published -1, hidden; nothing is imported).
+- Image loader: at most 6 parallel downloads + retries (the free tunnel answers request bursts with HTTP 429).
+- Tests: `test-review.ps1` (API, separate test instance, 74/74), `test-review-browser.ps1` (Chrome 390/1440 px,
+  slow 3G, refresh persistence, admin; 26/26), `test-review-external.ps1` (read-only through the tunnel, 9/9).
+
+### Changed — preview server
+- `preview/start.ps1`: enables `pdo_sqlite`; warms WordPress up before the security self-check (a cold first request
+  could time out, fail the check and stop the tunnel). `preview/verify.ps1`: review-app checks (login form only,
+  data/photos/exports/admin refused without a session) — 71/71 local, 17/17 external.
+
 ### Added — professional catalog V2, three-product pilot (dev tooling + client preview only; store catalog unchanged)
 - Duplicate audit over whole supplier posts (`ai/pilot_audit.py`): GL-GUC-001 + GL-GUC-004 are the same bag as
   GL-GUC-002 (one 10-photo cluster) -> merged (reversible); GL-GUC-005 -> GL-GUC-003 (only its matching photo);

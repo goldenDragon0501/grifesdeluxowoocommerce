@@ -25,6 +25,15 @@ $deny = static function ( int $code = 404 ): bool {
 	return true;
 };
 
+// Client catalog review app (devtools/catalog/review-app): its OWN login (cliente / admin roles, session cookie, CSRF),
+// so it is routed before the preview Basic-auth gate. It never loads WordPress and serves only its own data.
+if ( '/catalogo-revisao' === $lower || str_starts_with( $lower, '/catalogo-revisao/' ) ) {
+	if ( ! in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', array( 'GET', 'HEAD', 'POST' ), true ) ) {
+		return $deny( 405 );
+	}
+	return (bool) require __DIR__ . '/../catalog/review-app/app.php';
+}
+
 // Password gate for EVERY request (pages, API, static files). Credentials live outside the repo in
 // C:/devstack/secrets/preview-auth.php (returns ['user' => ..., 'salt' => random hex, 'sha' => HMAC-SHA256(password, salt)]).
 // HMAC instead of bcrypt: the single-threaded server checks EVERY asset, and bcrypt (~120 ms each) made pages take

@@ -34,7 +34,7 @@ else {
     try {
         $env:GRIFES_PREVIEW = '1'; $env:GRIFES_PREVIEW_URL = $url
         Set-OutboundBlock
-        $web = Start-Process $Php -ArgumentList '-d', 'opcache.enable_cli=1', '-d', 'opcache.validate_timestamps=1', '-d', 'opcache.memory_consumption=256', '-d', 'opcache.max_accelerated_files=20000', '-S', "127.0.0.1:$PreviewPort", '-t', "`"$WebRoot`"", "`"$PSScriptRoot\router.php`"" `
+        $web = Start-Process $Php -ArgumentList '-d', 'opcache.enable_cli=1', '-d', 'opcache.validate_timestamps=1', '-d', 'opcache.memory_consumption=256', '-d', 'opcache.max_accelerated_files=20000', '-d', 'extension=pdo_sqlite', '-d', 'max_file_uploads=40', '-S', "127.0.0.1:$PreviewPort", '-t', "`"$WebRoot`"", "`"$PSScriptRoot\router.php`"" `
             -WorkingDirectory $WebRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput "$LogDir\preview-server.out.log" -RedirectStandardError "$LogDir\preview-server.log"
         $web.Id | Set-Content "$RunDir\preview-php.pid"
@@ -44,6 +44,11 @@ else {
     for ($i = 0; $i -lt 20 -and -not (Test-Port $PreviewPort); $i++) { Start-Sleep -Milliseconds 250 }
     if (-not (Test-Port $PreviewPort)) { throw "Preview server did not start - see $LogDir\preview-server.log" }
     Write-Host "Preview server started on 127.0.0.1:$PreviewPort (pid $($web.Id))"
+    # warm-up: the first WordPress request after a cold start (OPcache empty) can outlast the self-check timeouts,
+    # which then failed and stopped the tunnel. One authenticated request first, result ignored.
+    $basic = (Get-Content "$Stack\secrets\preview-login.txt" -TotalCount 1).Trim()
+    & "$env:SystemRoot\System32\curl.exe" -s -o NUL --max-time 180 -u $basic -H "Host: $($cfg['PREVIEW_HOSTNAME'])" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PreviewPort/?intro=0" | Out-Null
+    & "$env:SystemRoot\System32\curl.exe" -s -o NUL --max-time 120 -u $basic -H "Host: $($cfg['PREVIEW_HOSTNAME'])" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$PreviewPort/shop/?departamento=bolsas" | Out-Null
 }
 
 # 3. Security self-check before anything is exposed

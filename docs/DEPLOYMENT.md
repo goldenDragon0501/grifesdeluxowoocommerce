@@ -13,6 +13,13 @@ Only code and design files we own:
 Never deployed: the database, `wp-config.php`, `devtools/`, `mu-plugins/000-local-loader.php`, uploads,
 third-party plugins/themes, WordPress core.
 
+The client catalog review app (`devtools/catalog/review-app/`, served at `/catalogo-revisao/` by the local preview
+server through the Cloudflare tunnel) is local tooling: it is **never deployed** to production and never writes to
+WooCommerce. Its data (SQLite, uploads, backups) lives in `C:\devstack\catalog\review\`, logins in
+`C:\devstack\secrets\review-login.txt` (rotate: `set-passwords.ps1 -Rotate`). Rollback = stop the preview
+(`devtools\preview\stop.ps1`) or restore a database copy from `C:\devstack\catalog\review\backups\` (stop the
+preview first, copy the chosen `review-*.db` over `review.db`, delete `review.db-wal`/`review.db-shm`, restart).
+
 Settings that must be changed by hand in the live wp-admin are listed per release in the deployment record
 (e.g. activating the theme, assigning menus). Product, price, payment, shipping and webhook settings are never touched.
 

@@ -119,5 +119,17 @@ if ($External) {
     $claims = [regex]::Matches($all + $prodBody, '(?i)originais com tags|QR code|Produtos originais|dust bag da marca').Count
     Test-Result ($claims -eq 0) "no authenticity claims on home / Bolsas / product page ($claims found)"
 }
+# Client catalog review app (/catalogo-revisao/): own login; without a session only the login form is served
+$script:noAuth = $true
+$lp = Invoke-Req '/catalogo-revisao/'
+Test-Result ($lp.Code -eq 200 -and $lp.Body -match 'name="senha"' -and $lp.Body -notmatch '\.jpe?g|GL-[A-Z]+-\d' -and $lp.Head -match '(?im)^x-robots-tag:.*noindex') 'review app: login form only, noindex'
+foreach ($p in '/catalogo-revisao/api/state', '/catalogo-revisao/assets/app.js', '/catalogo-revisao/img/o/20261117-1659_s01_350720E066.jpeg',
+    '/catalogo-revisao/img/t/20261117-1659_s01_350720E066.jpeg', '/catalogo-revisao/export/preliminar.json', '/catalogo-revisao/api/admin/changes', '/catalogo-revisao/admin/') {
+    $r = Invoke-Req $p
+    Test-Result (($r.Code -eq 401 -or ($p -eq '/catalogo-revisao/admin/' -and $r.Code -eq 200 -and $r.Body -match 'name="senha"')) -and $r.Body -notmatch 'GL-[A-Z]+-\d|sha256') ("review app without login: {0,-58} {1}" -f $p, $r.Code)
+}
+$r = Invoke-Req '/catalogo-revisao/api/action' 'POST' '{"op":"status","id":"GL-BOL-0001","status":"selecionado"}'
+Test-Result ($r.Code -eq 401) "review app without login: POST /api/action refused ($($r.Code))"
+$script:noAuth = $false
 Write-Host ("{0} passed, {1} failed" -f $script:pass, $script:fail)
 exit [int]($script:fail -gt 0)
