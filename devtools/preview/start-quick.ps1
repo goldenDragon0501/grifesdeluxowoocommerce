@@ -23,9 +23,10 @@ if ($NewPassword -or -not (Test-Path $login)) {
 }
 $u, $p = (Get-Content $login -TotalCount 1).Trim() -split ':', 2
 $hashPhp = "$Stack\tmp\mkhash.php"
-"<?php echo password_hash(getenv('GL_PW'), PASSWORD_DEFAULT);" | Set-Content -Encoding ascii $hashPhp
-$env:GL_PW = $p; $hash = & $Php $hashPhp; Remove-Item Env:GL_PW, $hashPhp
-"<?php return array( 'user' => '$u', 'hash' => '$hash' );" | Set-Content -Encoding ascii $authPhp
+"<?php `$s = bin2hex(random_bytes(16)); echo `$s, ' ', hash_hmac('sha256', getenv('GL_PW'), `$s);" | Set-Content -Encoding ascii $hashPhp
+$env:GL_PW = $p; $salt, $hash = (& $Php $hashPhp) -split ' '; Remove-Item Env:GL_PW, $hashPhp
+if ($hash -notmatch '^[0-9a-f]{64}$') { throw 'could not hash the preview password' }
+"<?php return array( 'user' => '$u', 'salt' => '$salt', 'sha' => '$hash' );" | Set-Content -Encoding ascii $authPhp
 
 # 2. quick tunnel (clean environment: no proxy variables)
 & "$PSScriptRoot\stop.ps1" 2>$null | Out-Null

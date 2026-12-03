@@ -26,11 +26,15 @@ $deny = static function ( int $code = 404 ): bool {
 };
 
 // Password gate for EVERY request (pages, API, static files). Credentials live outside the repo in
-// C:/devstack/secrets/preview-auth.php (returns ['user' => ..., 'hash' => password_hash(...)]). Fails closed.
+// C:/devstack/secrets/preview-auth.php (returns ['user' => ..., 'salt' => random hex, 'sha' => HMAC-SHA256(password, salt)]).
+// HMAC instead of bcrypt: the single-threaded server checks EVERY asset, and bcrypt (~120 ms each) made pages take
+// 10+ s. The password is 14 random characters (~80 bits), so a fast salted hash is safe. Fails closed.
 $auth = is_readable( 'C:/devstack/secrets/preview-auth.php' ) ? require 'C:/devstack/secrets/preview-auth.php' : null;
 $hdr  = (string) ( $_SERVER['HTTP_AUTHORIZATION'] ?? '' );
 $cred = str_starts_with( $hdr, 'Basic ' ) ? explode( ':', (string) base64_decode( substr( $hdr, 6 ) ), 2 ) : array( $_SERVER['PHP_AUTH_USER'] ?? '', $_SERVER['PHP_AUTH_PW'] ?? '' );
-if ( ! is_array( $auth ) || empty( $auth['hash'] ) || count( $cred ) < 2 || ! hash_equals( (string) $auth['user'], (string) $cred[0] ) || ! password_verify( (string) $cred[1], (string) $auth['hash'] ) ) {
+if ( ! is_array( $auth ) || empty( $auth['sha'] ) || empty( $auth['salt'] ) || count( $cred ) < 2 || '' === (string) $cred[1]
+	|| ! hash_equals( (string) $auth['user'], (string) $cred[0] )
+	|| ! hash_equals( (string) $auth['sha'], hash_hmac( 'sha256', (string) $cred[1], (string) $auth['salt'] ) ) ) {
 	usleep( 400000 ); // slows down guessing
 	http_response_code( 401 );
 	header( 'WWW-Authenticate: Basic realm="Grifes de Luxo - previa privada", charset="UTF-8"' );

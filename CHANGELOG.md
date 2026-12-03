@@ -5,6 +5,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed — client preview slow / link down (dev tooling only, nothing deployed)
+- Client could not open the preview. Cause: the single-threaded preview server spent ~120 ms of bcrypt on EVERY
+  request (each image/CSS/JS) and ran without OPcache, so the first page took ~14 s and mobile browsers gave up
+  (cloudflared logged "context canceled"). Router now checks the password with salted HMAC-SHA256 (14-char random
+  password); preview server runs with OPcache. First load 14 s -> 6 s through the tunnel.
+- During the restart the fail-safe stopped the old quick tunnel; a new quick-tunnel URL was issued (same password).
+- New `devtools/preview/test-browser.ps1`: headless Chrome through the public URL with the password — 16 cards,
+  48 product photos loaded, 1440 px and 390 px, no overflow, no JS errors (photos counted, never captured).
+
 ### Added — handbag collection "sob consulta" (grifes-core 1.4.0 + grifes-luxe 1.3.5; LOCAL ONLY, NOT deployed)
 - 16 handbags approved in the priority-40 workstation (Gucci 7, Louis Vuitton 8, Prada 1; 48 original supplier
   photos) imported into the LOCAL store with `devtools/catalog/import-bags.php` (simple products, SKU = GL code,

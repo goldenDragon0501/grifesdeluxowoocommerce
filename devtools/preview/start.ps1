@@ -34,7 +34,7 @@ else {
     try {
         $env:GRIFES_PREVIEW = '1'; $env:GRIFES_PREVIEW_URL = $url
         Set-OutboundBlock
-        $web = Start-Process $Php -ArgumentList '-S', "127.0.0.1:$PreviewPort", '-t', "`"$WebRoot`"", "`"$PSScriptRoot\router.php`"" `
+        $web = Start-Process $Php -ArgumentList '-d', 'opcache.enable_cli=1', '-d', 'opcache.validate_timestamps=1', '-d', 'opcache.memory_consumption=256', '-d', 'opcache.max_accelerated_files=20000', '-S', "127.0.0.1:$PreviewPort", '-t', "`"$WebRoot`"", "`"$PSScriptRoot\router.php`"" `
             -WorkingDirectory $WebRoot -WindowStyle Hidden -PassThru `
             -RedirectStandardOutput "$LogDir\preview-server.out.log" -RedirectStandardError "$LogDir\preview-server.log"
         $web.Id | Set-Content "$RunDir\preview-php.pid"
