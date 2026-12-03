@@ -5,6 +5,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — professional catalog V2, three-product pilot (dev tooling + client preview only; store catalog unchanged)
+- Duplicate audit over whole supplier posts (`ai/pilot_audit.py`): GL-GUC-001 + GL-GUC-004 are the same bag as
+  GL-GUC-002 (one 10-photo cluster) -> merged (reversible); GL-GUC-005 -> GL-GUC-003 (only its matching photo);
+  GL-LV-001/002 share photos with GL-LV-008 but mix other posts -> suggestion only.
+- Local model hypotheses (`ai/pilot_identify.py`, CLIP ViT-L/14 + SigLIP zero-shot on all photos of a product):
+  angles, bag type (priority / backpacks), material, closure, strap, hardware, colour — all marked "proposto".
+- Published size tables with sources and conflict flags (`research/model-specs.json`); measurements stay pending
+  until the size variant is confirmed. `research/fetch-pages.ps1` + `ai/research_refs.py`: public-page reader and
+  reference library (respects blocks / 429; official brand sites and most retailers refuse this server).
+- `ai/build_catalog.py`: C:\devstack\catalog\professional-catalog\ (Brand/Product-ID/{supplier, authorized-images,
+  reference-only, product.json, specifications.json, sources.json, description.txt}, catalog.json, products.csv,
+  image-sources.csv, product-specifications.csv, duplicate-report.csv, missing-information.csv,
+  extraction-report.md, woocommerce-draft.csv — draft, sale gate on).
+- Dashboard V2 `dashboard/professional.html` (default view; same emerald/gold/ivory design, PT-BR): brand sections +
+  Mochilas / incompletos / duplicados / reserva / modelos a confirmar / fotos a confirmar / aprovados; per-brand
+  counters; full editing, photo management (add / remove / replace / reorder / featured / zoom / compare /
+  suggestions), merge / undo merge / split / reserve / reject / delete / restore, undo/redo, 8-item manual
+  checklist (never pre-ticked) + separate commercial requirements; edits invalidate related checks/approval.
+  Test `dashboard/test-professional.ps1` 21/21.
+- `update-catalog.ps1` ("Atualizar catálogo") + `ai/match_new.py`: incremental channel download, reprocessing, new
+  photos matched to existing products as suggestions (no automatic products).
+- Client preview (`preview/runtime/demo.php`): "Prévia de demonstração" notice on every page; authenticity
+  statements (announcement bar, side menu, home benefits, product assurances) replaced by neutral wording in the
+  preview only. verify.ps1 62/62, browser test 5/5.
+
 ### Fixed — client preview slow / link down (dev tooling only, nothing deployed)
 - Client could not open the preview. Cause: the single-threaded preview server spent ~120 ms of bcrypt on EVERY
   request (each image/CSS/JS) and ran without OPcache, so the first page took ~14 s and mobile browsers gave up

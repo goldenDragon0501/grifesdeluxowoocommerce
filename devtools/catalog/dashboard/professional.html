@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grifes de Luxo · Catálogo profissional</title>
+<style>
+:root { --emerald:#062D24; --emerald-2:#0B3D31; --gold:#C5A059; --champagne:#E5CF9A; --ivory:#FAF7EF; --text:#1E2A26; --muted:#6B7470; --line:#E4DDCC;
+  --ok:#2F7A55; --warn:#B7791F; --bad:#A63D32; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ivory); color: var(--text); font: 13.5px/1.45 "Segoe UI", Roboto, system-ui, sans-serif; }
+a { color: var(--emerald); }
+.btn { border: 1px solid var(--gold); background: transparent; color: var(--champagne); border-radius: 6px; padding: 5px 10px; cursor: pointer; white-space: nowrap; font: inherit; text-decoration: none; display: inline-block; }
+.btn:hover { background: rgba(197,160,89,.15); } .btn.solid { background: var(--gold); color: var(--emerald); font-weight: 600; }
+.btn.dk { border-color: var(--emerald); color: var(--emerald); background: #fff; } .btn.dk.solid { background: var(--emerald); color: var(--ivory); }
+.btn.bad { border-color: var(--bad); color: var(--bad); background: #fff; } .btn.sm { padding: 2px 8px; font-size: 12px; } .btn[disabled] { opacity: .45; cursor: not-allowed; }
+header { background: var(--emerald); color: var(--ivory); border-bottom: 2px solid var(--gold); display: flex; align-items: center; gap: 8px; padding: 8px 14px; flex-wrap: wrap; position: sticky; top: 0; z-index: 20; }
+.logo { font: 400 19px Georgia, serif; letter-spacing: .04em; margin-right: 10px; } .logo small { display: block; font: 10.5px "Segoe UI"; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.views { display: flex; gap: 4px; margin-right: auto; } .views a, .views span { border: 1px solid var(--gold); color: var(--champagne); border-radius: 6px; padding: 5px 12px; text-decoration: none; }
+.views span { background: var(--gold); color: var(--emerald); font-weight: 600; }
+main { padding: 12px 16px 40px; max-width: 1500px; margin: 0 auto; }
+h3 { margin: 14px 0 6px; font: 600 11px "Segoe UI"; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
+.counters { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.counters table { border-collapse: collapse; width: 100%; font-size: 12.5px; min-width: 860px; }
+.counters th, .counters td { padding: 6px 9px; border-bottom: 1px solid var(--line); text-align: center; white-space: nowrap; }
+.counters th { background: var(--emerald); color: var(--champagne); font-weight: 600; font-size: 11.5px; } .counters td:first-child, .counters th:first-child { text-align: left; }
+.counters td b { font: 600 14px Georgia, serif; color: var(--emerald); } .counters .miss { color: var(--bad); }
+.report { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .report span { border: 1px solid var(--line); background: #fff; border-radius: 8px; padding: 4px 10px; font-size: 12px; } .report b { color: var(--emerald); }
+.tabs { display: flex; flex-wrap: wrap; gap: 5px; margin: 14px 0 10px; position: sticky; top: 56px; background: var(--ivory); padding: 6px 0; z-index: 10; }
+.tabs button { border: 1px solid var(--emerald); background: #fff; color: var(--emerald); border-radius: 16px; padding: 4px 12px; cursor: pointer; font: inherit; font-size: 12.5px; }
+.tabs button.on { background: var(--emerald); color: var(--ivory); } .tabs button i { font-style: normal; opacity: .7; margin-left: 4px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 470px), 1fr)); gap: 14px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.card.approved { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok); } .card.rejected { opacity: .6; }
+.photos { display: grid; grid-template-columns: 2fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 3px; background: var(--line); aspect-ratio: 16 / 10; }
+.ph { position: relative; background: var(--ivory); overflow: hidden; cursor: zoom-in; } .ph.main { grid-row: span 3; }
+.ph { min-height: 0; } .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph .lab { position: absolute; left: 0; bottom: 0; right: 0; background: rgba(6,45,36,.82); color: var(--champagne); font-size: 10.5px; padding: 2px 6px; }
+.ph .fe { position: absolute; right: 5px; top: 5px; background: var(--gold); color: var(--emerald); font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 9px; }
+.ph.empty { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 11.5px; text-align: center; padding: 6px; cursor: default; border: 2px dashed var(--line); }
+.more { position: absolute; right: 5px; bottom: 22px; background: var(--emerald); color: var(--champagne); border-radius: 10px; padding: 1px 7px; font-size: 11px; }
+.cbody { padding: 12px 14px; display: grid; gap: 8px; flex: 1; }
+.cname { font: 600 17px Georgia, serif; color: var(--emerald); } .cname small { display: block; font: 12px "Segoe UI"; color: var(--muted); }
+.kv { display: grid; grid-template-columns: 120px 1fr; gap: 3px 10px; font-size: 12.5px; } .kv dt { color: var(--muted); } .kv dd { margin: 0; }
+.st { font-size: 10.5px; padding: 1px 7px; border-radius: 10px; border: 1px solid; white-space: nowrap; margin-left: 4px; }
+.st.v { color: var(--ok); border-color: var(--ok); } .st.p { color: var(--warn); border-color: var(--warn); } .st.x { color: var(--bad); border-color: var(--bad); }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; } .badge { font-size: 11px; padding: 2px 8px; border-radius: 12px; background: var(--ivory); border: 1px solid var(--line); }
+.badge.ok { color: var(--ok); border-color: var(--ok); } .badge.warn { color: var(--warn); border-color: var(--warn); } .badge.bad { color: var(--bad); border-color: var(--bad); }
+.research { font-size: 11.5px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+.cfoot { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--ivory); }
+.dlg { position: fixed; inset: 0; background: rgba(6,45,36,.55); display: none; align-items: flex-start; justify-content: center; padding: 3vh 12px; z-index: 50; overflow-y: auto; }
+.dlg.on { display: flex; }
+.dpanel { background: var(--ivory); border: 1px solid var(--gold); border-radius: 12px; width: min(1180px, 100%); padding: 16px 18px; }
+.dpanel h2 { margin: 0 0 10px; font: 400 21px Georgia, serif; color: var(--emerald); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .dpanel h2 span { margin-right: auto; }
+.dtabs { display: flex; gap: 4px; border-bottom: 1px solid var(--gold); margin-bottom: 12px; flex-wrap: wrap; }
+.dtabs button { border: 1px solid var(--line); border-bottom: 0; background: #fff; color: var(--emerald); border-radius: 8px 8px 0 0; padding: 6px 12px; cursor: pointer; font: inherit; }
+.dtabs button.on { background: var(--emerald); color: var(--ivory); border-color: var(--emerald); }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.form label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); } .form label.wide { grid-column: 1 / -1; }
+.form input, .form select, .form textarea { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #fff; }
+.form textarea { min-height: 70px; } .form .src { font-size: 11px; color: var(--muted); }
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.pc { background: #fff; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; font-size: 11px; } .pc.sel { border-color: var(--gold); } .pc.feat { border-color: var(--emerald); }
+.pc img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; cursor: zoom-in; } .pc .meta { padding: 4px 6px; display: grid; gap: 2px; } .pc .acts { display: flex; flex-wrap: wrap; gap: 3px; padding: 0 6px 6px; }
+.checks { display: grid; gap: 5px; } .checks label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; } .checks input { accent-color: var(--emerald); margin-top: 3px; }
+.note { border-left: 3px solid var(--gold); background: #fff; padding: 8px 10px; font-size: 12.5px; border-radius: 0 6px 6px 0; }
+.note.warn { border-color: var(--warn); } .note.bad { border-color: var(--bad); }
+table.mini { border-collapse: collapse; width: 100%; font-size: 12px; background: #fff; } table.mini td, table.mini th { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; } table.mini th { background: var(--ivory); }
+.viewer { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: none; z-index: 80; flex-direction: column; } .viewer.on { display: flex; }
+.viewer .vb { display: flex; gap: 6px; padding: 8px; align-items: center; color: #fff; flex-wrap: wrap; } .viewer .vb span { margin-right: auto; font-size: 12.5px; }
+.viewer .stage { flex: 1; overflow: auto; display: flex; gap: 8px; align-items: flex-start; justify-content: center; padding: 8px; }
+.viewer .stage img { max-width: none; transform-origin: top left; } .viewer .stage.cmp img { max-width: 49%; height: auto; }
+.toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--emerald); color: var(--champagne); border: 1px solid var(--gold); padding: 8px 14px; border-radius: 8px; z-index: 90; display: none; max-width: 90vw; }
+.empty-sec { padding: 30px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; background: #fff; }
+@media (max-width: 600px) { .kv { grid-template-columns: 1fr; } .kv dt { margin-top: 4px; } header { position: static; } .tabs { top: 0; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Grifes de Luxo<small>Catálogo profissional · V2</small></div>
+  <div class="views"><span>Catálogo profissional</span><a href="index.html">Produtos preparados (prioridade 40)</a></div>
+  <button class="btn" id="undo">Desfazer</button>
+  <button class="btn" id="redo">Refazer</button>
+  <button class="btn" id="sync" title="Baixa fotos novas do canal do fornecedor e reprocessa o catálogo">Atualizar catálogo</button>
+  <button class="btn" id="expJson">Salvar alterações (JSON)</button>
+  <label class="btn">Restaurar<input type="file" id="impJson" accept=".json" hidden></label>
+  <button class="btn solid" id="expWoo" title="CSV no formato do importador do WooCommerce - somente rascunho, venda bloqueada">Exportar rascunho WooCommerce</button>
+</header>
+<main>
+  <h3>Progresso por marca</h3>
+  <div class="counters" id="counters"></div>
+  <div class="report" id="report"></div>
+  <div class="tabs" id="tabs"></div>
+  <div id="list"></div>
+</main>
+<div class="dlg" id="dlg"><div class="dpanel" id="dpanel"></div></div>
+<div class="viewer" id="viewer"><div class="vb"><span id="vTitle"></span>
+  <button class="btn sm" data-z="1.25">Zoom +</button><button class="btn sm" data-z="0.8">Zoom −</button><button class="btn sm" data-z="0">Ajustar</button>
+  <a class="btn sm" id="vOrig" target="_blank" rel="noopener">Abrir original</a><button class="btn sm" id="vClose">Fechar</button></div><div class="stage" id="stage"></div></div>
+<div class="toast" id="toast"></div>
+<script src="data.js"></script>
+<script src="pro-data.js"></script>
+<script>
+(function () {
+  'use strict';
+  const P = window.PRO || { products: [], duplicates: [], targets: {} };
+  const D = window.INSPECT || { images: [], similar: {} };
+  const KEY = 'gl-pro-catalog-v2';
+  const BRANDS = ['Gucci', 'Louis Vuitton', 'Prada', 'Hermès'];
+  const SLOTS = ['01 Frente', '02 Verso / lateral', '03 Interior', '04 Detalhe'];
+  const ANG = { frente: 'frente', verso: 'verso', lateral: 'lateral', interior: 'interior', detalhe: 'detalhe', base: 'base', uso: 'em uso', etiqueta: 'etiqueta/embalagem' };
+  const CHECKS = [['marca', 'Marca correta'], ['modelo', 'Modelo oficial correto'], ['variante', 'Cor e tamanho (variante) corretos'],
+    ['mesmas_fotos', 'Todas as fotos mostram o mesmo modelo e variante'], ['quatro_fotos', 'Há pelo menos quatro fotos adequadas'],
+    ['medidas', 'Medidas verificadas'], ['descricao', 'Descrição correta'], ['sem_duplicata', 'Produto não duplicado']];
+  const COMM = [['disponibilidade_fornecedor', 'Disponibilidade confirmada com o fornecedor'], ['autenticidade', 'Autenticidade confirmada (fornecedor e cliente)'],
+    ['direitos_imagem', 'Autorização de uso das imagens'], ['publicacao', 'Publicação aprovada pela cliente']];
+  // which manual checks become invalid when a field changes
+  const INVALIDATES = { brand: ['marca', 'descricao'], model: ['modelo', 'descricao', 'medidas', 'variante'], colour: ['variante', 'descricao'], size: ['variante', 'medidas', 'descricao'],
+    material: ['descricao'], dims: ['medidas', 'descricao'], description: ['descricao'], name: ['descricao'], category: [], photos: ['mesmas_fotos', 'quatro_fotos', 'sem_duplicata'], identity: ['sem_duplicata', 'mesmas_fotos'] };
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const IMGF = {}; D.images.forEach(i => { IMGF[i.file] = i; });
+  const thumb = f => '../../dashboard/thumbs/' + encodeURIComponent(f);
+  const orig = f => '../../raw/images/' + encodeURIComponent(f);
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  /* ---------- state: generated records + persistent manual edits (new products added, edits preserved) ---------- */
+  let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !S.products) S = { v: 1, products: [], log: [] };
+  P.products.forEach(g => { if (!S.products.some(p => p.id === g.id) && !(S.removedIds || []).includes(g.id)) S.products.push(clone(g)); });
+  S.products.forEach(p => { p.name = p.name || p.description.title_proposed; });
+  const U = { tab: 'Gucci', edit: null, dtab: 'info', sel: [] };
+  const hist = [], fut = [];
+  function snap() { hist.push(JSON.stringify(S)); if (hist.length > 150) hist.shift(); fut.length = 0; }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Não foi possível salvar no navegador - use "Salvar alterações (JSON)"'); } }
+  function commit(msg) { persist(); render(); if (U.edit) renderDlg(); if (msg) toast(msg); }
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(() => { t.style.display = 'none'; }, 3200); }
+  const prod = id => S.products.find(p => p.id === id);
+  const active = p => !p.deleted && p.review_status !== 'rejeitado';
+  function log(p, action, detail) { S.log = S.log || []; S.log.push({ at: new Date().toISOString(), product: p.id, action, detail }); }
+  function invalidate(p, what) {
+    const lost = (INVALIDATES[what] || []).filter(k => p.checklist[k]);
+    lost.forEach(k => { p.checklist[k] = false; });
+    if (p.review_status === 'aprovado' && (INVALIDATES[what] || []).length) { p.review_status = 'aguardando_inspecao'; lost.push('aprovação'); }
+    if (lost.length) toast('Verificações desmarcadas por causa da alteração: ' + lost.join(', '));
+  }
+  const ordered = p => p.photo_order.map(id => p.photos.find(x => x.photo_id === id)).filter(Boolean);
+  const specOk = (p, k) => p.specs[k] && p.specs[k].status === 'verificado';
+  const modelConfirmed = p => p.model.status === 'confirmado';
+  const dimsOk = p => ['Largura', 'Altura', 'Profundidade'].every(k => specOk(p, k));
+  const descOk = p => p.checklist.descricao;
+  function incomplete(p) { return p.photos.length < 4 || !modelConfirmed(p) || !dimsOk(p) || p.size.status !== 'confirmado' || p.brand_status !== 'verificada'; }
+  function nextId(brand) { const code = { 'Gucci': 'GUC', 'Louis Vuitton': 'LV', 'Prada': 'PRA', 'Hermès': 'HER' }[brand] || 'BAG'; const taken = new Set([...(P.known_ids || []), ...S.products.map(p => p.id), ...P.products.map(p => p.id), ...(P.products.flatMap(p => p.merged_from || []))]);
+    let n = 1; while (taken.has(`GL-${code}-${String(n).padStart(3, '0')}`)) n++; return `GL-${code}-${String(n).padStart(3, '0')}`; }
+
+  /* ---------- sections ---------- */
+  const SECTIONS = [
+    ...BRANDS.map(b => [b, p => active(p) && p.brand === b && p.category !== 'Mochilas' && !p.reserve]),
+    ['Mochilas', p => active(p) && p.category === 'Mochilas'],
+    ['Produtos incompletos', p => active(p) && incomplete(p)],
+    ['Produtos duplicados', p => !p.deleted && (p.duplicate_risk !== 'baixo' || (p.merged_from || []).length > 0)],
+    ['Reserva', p => !p.deleted && p.reserve],
+    ['Modelos a confirmar', p => active(p) && !modelConfirmed(p)],
+    ['Fotos a confirmar', p => active(p) && !(p.checklist.mesmas_fotos && p.checklist.quatro_fotos)],
+    ['Produtos aprovados', p => !p.deleted && p.review_status === 'aprovado'],
+    ['Rejeitados e excluídos', p => p.deleted || p.review_status === 'rejeitado'],
+  ];
+
+  function render() {
+    // counters
+    const rows = BRANDS.map(b => {
+      const ps = S.products.filter(p => active(p) && p.brand === b && p.category !== 'Mochilas' && !p.reserve);
+      const t = (P.targets || {})[b] || 10;
+      return `<tr><td><b>${esc(b)}</b></td><td>${t}</td><td>${ps.length}</td><td>${ps.filter(modelConfirmed).length}</td><td>${ps.filter(p => p.checklist.sem_duplicata).length}</td>
+        <td>${ps.filter(p => p.photos.length >= 4 && p.checklist.quatro_fotos && p.checklist.mesmas_fotos).length}</td><td>${ps.filter(dimsOk).length}</td><td>${ps.filter(descOk).length}</td>
+        <td>${ps.filter(p => p.review_status === 'aguardando_inspecao').length}</td><td>${ps.filter(p => p.review_status === 'aprovado').length}</td>
+        <td class="${t - ps.length > 0 ? 'miss' : ''}">${Math.max(0, t - ps.length)}</td></tr>`;
+    }).join('');
+    $('#counters').innerHTML = `<table><tr><th>Marca</th><th>Meta</th><th>Preparados</th><th>Modelos identificados (confirmados)</th><th>Sem duplicata (conferido)</th><th>4 fotos conferidas</th>
+      <th>Medidas verificadas</th><th>Descrição concluída</th><th>Aguardando inspeção</th><th>Aprovados</th><th>Faltam</th></tr>${rows}</table>`;
+    const all = S.products.filter(p => !p.deleted);
+    const ph = all.flatMap(p => p.photos);
+    const missPersp = all.reduce((n, p) => n + ['verso', 'interior', 'detalhe'].filter(a => !p.photos.some(x => x.angle === a)).length, 0);
+    $('#report').innerHTML = [
+      ['Fotos originais do fornecedor', ph.filter(x => x.origin === 'fornecedor').length], ['Fotos adicionais autorizadas', ph.filter(x => x.origin === 'autorizada').length],
+      ['Fotos de referência (só pesquisa)', all.reduce((n, p) => n + (p.reference_photos || []).length, 0)], ['Perspectivas faltando (verso/interior/detalhe, pela IA)', missPersp],
+      ['Modelos não confirmados', all.filter(p => !modelConfirmed(p)).length], ['Medidas faltando', all.filter(p => !dimsOk(p)).length],
+      ['Duplicatas detectadas', (P.duplicates || []).length], ['Mochilas na categoria secundária', all.filter(p => p.category === 'Mochilas').length],
+    ].map(([k, v]) => `<span>${esc(k)}: <b>${v}</b></span>`).join('');
+    $('#tabs').innerHTML = SECTIONS.map(([n, f]) => `<button data-tab="${esc(n)}" class="${U.tab === n ? 'on' : ''}">${esc(n)}<i>${S.products.filter(f).length}</i></button>`).join('');
+    const sec = SECTIONS.find(s => s[0] === U.tab) || SECTIONS[0];
+    const list = S.products.filter(sec[1]).sort((a, b) => b.score - a.score);
+    let extra = '';
+    if (U.tab === 'Produtos duplicados') {
+      extra = `<h3>Decisões de duplicidade</h3><table class="mini"><tr><th>Produto</th><th>Duplicata</th><th>Decisão</th><th>Confiança</th><th>Evidência</th><th>Observação</th></tr>${(P.duplicates || []).map(d => `<tr><td>${esc(d.product)}</td><td>${esc(d.duplicate)}</td><td>${esc(d.decision)}</td><td>${esc(d.confidence)}</td><td>${esc(d.evidence)}</td><td>${esc(d.note)}</td></tr>`).join('')}</table><h3>Produtos</h3>`;
+    }
+    if (U.tab === 'Reserva' && !list.length) extra = '<div class="empty-sec">Nenhum candidato na reserva neste piloto. A reserva é preenchida quando a pesquisa encontrar mais bolsas elegíveis do que a meta da marca.</div>';
+    $('#list').innerHTML = extra + (list.length ? `<div class="grid">${list.map(card).join('')}</div>` : (extra ? '' : `<div class="empty-sec">Nenhum produto nesta seção.${BRANDS.includes(U.tab) ? ' Faltam ' + ((P.targets || {})[U.tab] || 10) + ' produtos - o material atual do fornecedor ainda não foi pesquisado para esta marca (piloto com 3 produtos).' : ''}</div>`));
+  }
+
+  const stBadge = s => ({ verificado: '<span class="st v">verificado</span>', verificada: '<span class="st v">verificada</span>', confirmado: '<span class="st v">confirmado</span>',
+    proposto: '<span class="st p">proposto</span>', a_confirmar: '<span class="st p">a confirmar</span>', pendente: '<span class="st x">pendente</span>', conflito: '<span class="st x">conflito</span>' }[s] || `<span class="st p">${esc(s)}</span>`);
+  function dimsText(p) { const d = ['Largura', 'Altura', 'Profundidade'].map(k => p.specs[k]); return d.every(x => x.value) ? d.map(x => x.value).join(' × ') + ' cm ' + stBadge(d.every(x => x.status === 'verificado') ? 'verificado' : 'proposto') : stBadge('pendente'); }
+  function card(p) {
+    const ph = ordered(p);
+    const cells = [0, 1, 2, 3].map(k => { const x = ph[k];
+      if (!x) return `<div class="ph empty">${SLOTS[k]}<br>sem foto</div>`;
+      return `<div class="ph ${k === 0 ? 'main' : ''}" data-zoom="${esc(x.file)}" data-pid="${esc(p.id)}"><img loading="lazy" src="${thumb(x.file)}" alt="">${x.photo_id === p.featured ? '<span class="fe">Destaque</span>' : ''}
+        <span class="lab">${SLOTS[k]} · IA: ${esc(ANG[x.angle] || x.angle)} ${Math.round(x.angle_conf * 100)}%</span>${k === 3 && ph.length > 4 ? `<span class="more">+${ph.length - 4} fotos</span>` : ''}</div>`; }).join('');
+    const cands = p.model.candidates.slice(0, 3).map(c => `${esc(c.model)} ${Math.round(c.p * 100)}%`).join(' · ');
+    const dupB = p.duplicate_risk === 'baixo' ? 'ok' : 'warn';
+    const rs = { aguardando_inspecao: ['warn', 'Aguardando inspeção'], aprovado: ['ok', 'Aprovado'], rejeitado: ['bad', 'Rejeitado'] }[p.review_status] || ['warn', p.review_status];
+    const nChecks = CHECKS.filter(c => p.checklist[c[0]]).length;
+    return `<article class="card ${p.review_status === 'aprovado' ? 'approved' : ''} ${p.review_status === 'rejeitado' ? 'rejected' : ''}">
+      <div class="photos">${cells}</div>
+      <div class="cbody">
+        <div class="cname">${esc(p.name)}<small>${esc(p.id)} · ${esc(p.category)} · prioridade ${esc(p.priority)} · pontuação ${p.score}${p.merged_from && p.merged_from.length ? ' · fundido de ' + esc(p.merged_from.join(', ')) : ''}</small></div>
+        <dl class="kv">
+          <dt>Marca</dt><dd>${esc(p.brand)} ${stBadge(p.brand_status)}</dd>
+          <dt>Modelo</dt><dd>${esc(p.model.proposed || '-')} ${stBadge(p.model.status)} <small>(confiança ${esc(p.model.confidence)})</small><br><small>Candidatos IA: ${cands}</small></dd>
+          <dt>Cor</dt><dd>${esc(p.specs.Cor.value || '-')} ${stBadge(p.specs.Cor.status)}</dd>
+          <dt>Tamanho</dt><dd>${esc(p.size.value || '-')} ${stBadge(p.size.status)} <small>${p.size.options.length ? 'opções oficiais: ' + p.size.options.map(o => esc(o.size)).join(', ') : ''}</small></dd>
+          <dt>Medidas</dt><dd>${dimsText(p)}</dd>
+          <dt>Fotos</dt><dd>${p.photos.length} do fornecedor (canal WhatsApp) · ${(p.reference_photos || []).length} de referência · uso comercial: <b>a confirmar</b></dd>
+          <dt>Referência</dt><dd>${p.model.reference_url ? `<a href="${esc(p.model.reference_url)}" target="_blank" rel="noopener">página do modelo</a>` : '-'}</dd>
+        </dl>
+        <div class="badges"><span class="badge ${dupB}">Risco de duplicata: ${esc(p.duplicate_risk)}</span><span class="badge ${rs[0]}">${rs[1]}</span><span class="badge">${nChecks}/8 verificações</span>
+          ${incomplete(p) ? '<span class="badge warn">Pesquisa incompleta</span>' : '<span class="badge ok">Pesquisa completa</span>'}</div>
+        <div class="research">Pesquisa: ${Object.entries(p.research).map(([k, v]) => `<b>${esc(k)}</b> ${esc(v)}`).join(' · ')}</div>
+      </div>
+      <div class="cfoot">
+        <button class="btn dk solid sm" data-act="edit" data-pid="${esc(p.id)}">Inspecionar / editar</button>
+        ${p.deleted ? `<button class="btn dk sm" data-act="restore" data-pid="${esc(p.id)}">Restaurar</button>` : `
+        <button class="btn dk sm" data-act="approve" data-pid="${esc(p.id)}">${p.review_status === 'aprovado' ? 'Reabrir' : 'Aprovar'}</button>
+        <button class="btn dk sm" data-act="reject" data-pid="${esc(p.id)}">${p.review_status === 'rejeitado' ? 'Desfazer rejeição' : 'Rejeitar'}</button>
+        <button class="btn dk sm" data-act="backpack" data-pid="${esc(p.id)}">${p.category === 'Mochilas' ? 'Mover para Bolsas' : 'Mover para Mochilas'}</button>
+        <button class="btn bad sm" data-act="delete" data-pid="${esc(p.id)}">Excluir</button>`}
+      </div></article>`;
+  }
+
+  /* ---------- edit dialog ---------- */
+  function sel(name, val, opts) { return `<select data-f="${name}">${opts.map(o => `<option ${o === val ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`; }
+  function renderDlg() {
+    const p = prod(U.edit); if (!p) { $('#dlg').classList.remove('on'); return; }
+    const tabs = [['info', 'Informações'], ['fotos', 'Fotos'], ['pesquisa', 'Modelo, tamanho e fontes'], ['gestao', 'Gestão do produto'], ['verificacao', 'Verificação e aprovação']];
+    let body = '';
+    if (U.dtab === 'info') {
+      const spec = k => `<label>${k} ${stBadge(p.specs[k].status)}<input data-spec="${k}" value="${esc(p.specs[k].value)}"><span class="src">${esc(p.specs[k].source || '')}${p.specs[k].note ? ' · ' + esc(p.specs[k].note) : ''}</span></label>`;
+      body = `<div class="form">
+        <label class="wide">Nome do produto<input data-f="name" value="${esc(p.name)}"><span class="src">Título seguro (só dados verificados): ${esc(p.description.title)}</span></label>
+        <label>Marca ${stBadge(p.brand_status)}${sel('brand', p.brand, BRANDS)}<span class="src">${esc(p.brand_evidence)}</span></label>
+        <label>Modelo ${stBadge(p.model.status)}<input data-f="model" value="${esc(p.model.proposed)}"><span class="src">Proposta da IA - confirme em "Modelo, tamanho e fontes"</span></label>
+        <label>Categoria${sel('category', p.category, ['Bolsas', 'Mochilas'])}</label>
+        <label>Prioridade${sel('priority', p.priority, ['alta', 'media', 'baixa'])}</label>
+        ${spec('Cor')}${spec('Material')}
+        <label>Tamanho ${stBadge(p.size.status)}${sel('size', p.size.value, [''].concat(p.size.options.map(o => o.size)))}<span class="src">Escolher o tamanho preenche as medidas da fonte publicada (quando não há conflito).</span></label>
+        ${spec('Largura')}${spec('Altura')}${spec('Profundidade')}${spec('Alça')}${spec('Fechamento')}${spec('Ferragem')}${spec('Compartimentos')}
+        <label class="wide">Descrição curta<textarea data-desc="short">${esc(p.description.short)}</textarea></label>
+        <label class="wide">Descrição detalhada<textarea data-desc="long" style="min-height:110px">${esc(p.description.long)}</textarea><span class="src">${esc(p.description.status)} · regra: somente informações verificadas; nenhuma afirmação de autenticidade.</span></label>
+        <label>SKU<input data-f="sku" value="${esc(p.sku)}"></label>
+        <label>Fornecedor<input data-f="supplier" value="${esc(p.supplier)}"></label>
+        <label>Preço (R$)<input data-f="price" value="${esc(p.price)}" placeholder="vazio = Preço sob consulta"></label>
+        <label>Estoque<input data-f="stock" value="${esc(p.stock)}"></label>
+        <label class="wide">Observações internas<textarea data-f="notes">${esc(p.notes)}</textarea></label></div>
+        <p class="src" style="font-size:11.5px;color:var(--muted)">Editar um valor marca-o como <b>verificado pelo revisor</b> e desmarca as verificações relacionadas.</p>`;
+    } else if (U.dtab === 'fotos') {
+      const ph = ordered(p);
+      body = `<div class="note">Fotos do fornecedor: autorização de uso comercial <b>a confirmar</b>. Ângulos são sugestões da IA. Selecione fotos para comparar lado a lado ou separar em outro produto.</div>
+        <h3>Fotos do produto (${ph.length}) - a ordem define as posições 01-04</h3><div class="pgrid">${ph.map((x, k) => `
+        <div class="pc ${U.sel.includes(x.photo_id) ? 'sel' : ''} ${x.photo_id === p.featured ? 'feat' : ''}"><img src="${thumb(x.file)}" data-zoom="${esc(x.file)}" alt="">
+          <div class="meta"><b>${k < 4 ? SLOTS[k] : 'Extra ' + (k + 1)}${x.photo_id === p.featured ? ' · DESTAQUE' : ''}</b>
+            <span>Ângulo ${sel('angle:' + x.photo_id, x.angle, Object.keys(ANG))}</span>
+            <span>${esc(x.resolution)} · qualidade ${Math.round(x.quality * 100)}%</span><span title="${esc(x.rights_label)}">${esc(x.origin_label)}</span>
+            <span><a href="${esc(x.source_url)}" target="_blank" rel="noopener">fonte</a> · ${esc(x.source_site)}</span></div>
+          <div class="acts"><button class="btn dk sm" data-pact="left" data-ph="${x.photo_id}">◀</button><button class="btn dk sm" data-pact="right" data-ph="${x.photo_id}">▶</button>
+            <button class="btn dk sm" data-pact="feat" data-ph="${x.photo_id}">Destaque</button><button class="btn dk sm" data-pact="sel" data-ph="${x.photo_id}">${U.sel.includes(x.photo_id) ? 'Desmarcar' : 'Selecionar'}</button>
+            <button class="btn dk sm" data-pact="replace" data-ph="${x.photo_id}">Substituir</button><button class="btn bad sm" data-pact="remove" data-ph="${x.photo_id}">Remover</button></div></div>`).join('')}</div>
+        <p><button class="btn dk sm" data-pact="compare" ${U.sel.length < 2 ? 'disabled' : ''}>Comparar selecionadas (${U.sel.length})</button>
+           <button class="btn dk sm" data-pact="split" ${U.sel.length < 1 ? 'disabled' : ''}>Separar selecionadas em novo produto</button>
+           <button class="btn dk sm" data-pact="suggest">Sugerir fotos (automático)</button></p>
+        <div id="sugg">${U.sugg ? sugHtml(p) : ''}</div>`;
+    } else if (U.dtab === 'pesquisa') {
+      body = `<h3>Modelo</h3><div class="note ${p.model.status === 'confirmado' ? '' : 'warn'}">Proposta: <b>${esc(p.model.proposed)}</b> ${stBadge(p.model.status)} - confiança ${esc(p.model.confidence)}. Método: classificação local (CLIP ViT-L/14 + SigLIP) de todas as fotos do produto contra os modelos oficiais da marca. As fotos do fornecedor não saem deste computador.</div>
+        <table class="mini"><tr><th>Candidato</th><th>Probabilidade</th><th>Fotos que votam</th><th>Como diferenciar</th><th></th></tr>${p.model.candidates.map(c => `<tr><td>${esc(c.model)}</td><td>${Math.round(c.p * 100)}%</td><td>${c.photo_votes}/${p.photos.length}</td><td>${esc(c.traits || '-')}</td><td><button class="btn dk sm" data-mact="${esc(c.model)}">Confirmar este</button></td></tr>`).join('')}</table>
+        <p><button class="btn dk sm" data-mact="__keep">Confirmar a proposta atual (${esc(p.model.proposed)})</button> <button class="btn dk sm" data-mact="__reset">Voltar a "proposto"</button></p>
+        <div class="note">Verificação por fotos de referência: ${esc(typeof p.model.reference_check === 'string' ? p.model.reference_check : 'ver detalhes')}</div>
+        <h3>Tamanhos oficiais publicados</h3>${p.size.options.length ? `<table class="mini"><tr><th>Tamanho</th><th>Medidas (cm)</th><th>Situação</th><th>Fontes</th><th></th></tr>${p.size.options.map(o => `<tr><td><b>${esc(o.size)}</b></td><td>${o.dims_cm ? esc(Object.entries(o.dims_cm).map(([k, v]) => k + ' ' + v).join(', ')) : '-'}<br><small>${esc(o.order)}</small></td>
+          <td>${stBadge(o.status === 'fonte_indexada' ? 'proposto' : o.status)}${o.conflict ? '<br><small>' + esc(o.conflict) + '</small>' : ''}</td><td>${o.sources.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.site)}</a> (${esc(s.reliability)}): ${esc(s.value)}`).join('<br>')}</td>
+          <td><button class="btn dk sm" data-sact="${esc(o.size)}">Este é o tamanho</button></td></tr>`).join('')}</table>
+          <p class="src" style="font-size:11.5px;color:var(--muted)">"fonte_indexada": valor lido no índice de busca porque os sites oficiais bloqueiam o acesso automático deste servidor - confira abrindo o link. Nenhuma medida é estimada pela foto.</p>` : '<div class="note warn">Sem tabela de tamanhos para o modelo proposto.</div>'}`;
+    } else if (U.dtab === 'gestao') {
+      const others = S.products.filter(o => o.id !== p.id && !o.deleted);
+      body = `<div class="form"><label>Fundir este produto em outro (mesma bolsa)<select id="mergeTo"><option value="">- escolher -</option>${others.map(o => `<option value="${esc(o.id)}">${esc(o.id)} · ${esc(o.name)}</option>`).join('')}</select></label>
+        <label>&nbsp;<button class="btn dk sm" data-gact="merge">Fundir (reversível)</button></label></div>
+        <h3>Histórico de fusões</h3>${(p.merge_log || []).length ? `<table class="mini"><tr><th>Data</th><th>De</th><th>Evidência</th><th></th></tr>${p.merge_log.map((m, k) => `<tr><td>${esc(m.date)}</td><td>${esc(m.from)}</td><td>${esc(m.evidence)}</td><td>${m.undone ? 'desfeita' : `<button class="btn dk sm" data-gact="unmerge" data-k="${k}">Desfazer fusão</button>`}</td></tr>`).join('')}</table>` : '<p>Nenhuma fusão.</p>'}
+        <h3>Reserva</h3><p>${p.reserve ? 'Este produto está na reserva.' : ''} <button class="btn dk sm" data-gact="reserve">${p.reserve ? 'Tirar da reserva' : 'Mover para a reserva'}</button>
+        <button class="btn dk sm" data-gact="fromreserve">Substituir por um candidato da reserva</button></p>`;
+    } else {
+      const all = CHECKS.every(c => p.checklist[c[0]]);
+      body = `<div class="note">Marque somente o que você conferiu pessoalmente. Nada é marcado automaticamente. Alterar identidade, medidas ou fotos desmarca os itens relacionados.</div>
+        <h3>Verificação do produto</h3><div class="checks">${CHECKS.map(([k, l]) => `<label><input type="checkbox" data-ck="${k}" ${p.checklist[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+        <h3>Requisitos comerciais (separados - a venda continua bloqueada até todos)</h3><div class="checks">${COMM.map(([k, l]) => `<label><input type="checkbox" data-cm="${k}" ${p.commercial[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}
+          <label>Preço: ${p.price ? 'R$ ' + esc(p.price) : '<b>Preço sob consulta</b> (não informado)'}</label></div>
+        <p><button class="btn dk solid" data-act="approve" data-pid="${esc(p.id)}" ${!all && p.review_status !== 'aprovado' ? 'disabled title="Marque as 8 verificações primeiro"' : ''}>${p.review_status === 'aprovado' ? 'Reabrir produto' : 'Aprovar produto'}</button></p>`;
+    }
+    $('#dpanel').innerHTML = `<h2><span>${esc(p.name)} <small style="font:12px Segoe UI;color:var(--muted)">${esc(p.id)}</small></span><button class="btn dk sm" id="dUndo">Desfazer</button><button class="btn dk sm" id="dRedo">Refazer</button><button class="btn dk solid sm" id="dClose">Fechar</button></h2>
+      <div class="dtabs">${tabs.map(([k, l]) => `<button data-dtab="${k}" class="${U.dtab === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
+    $('#dlg').classList.add('on');
+  }
+  function suggestions(p) {
+    const used = new Set(S.products.filter(o => !o.deleted).flatMap(o => o.photos.map(x => x.file)));
+    const score = {};
+    p.photos.forEach(x => { const im = IMGF[x.file]; if (!im) return; (D.similar[im.id] || []).forEach(([id, s]) => { const f = (D.images.find(i => i.id === id) || {}).file; if (f && !used.has(f)) score[f] = (score[f] || 0) + s; }); });
+    return Object.entries(score).map(([f, s]) => [f, s / p.photos.length]).sort((a, b) => b[1] - a[1]).slice(0, 12);
+  }
+  function sugHtml(p) {
+    const s = suggestions(p);
+    return s.length ? `<h3>Sugestões (fotos livres mais semelhantes - confirme que é a mesma bolsa)</h3><div class="pgrid">${s.map(([f, v]) => `<div class="pc"><img src="${thumb(f)}" data-zoom="${esc(f)}" alt=""><div class="meta"><span>semelhança ${Math.round(v * 100)}%</span><span>${esc(f.split('_')[0])}</span></div>
+      <div class="acts"><button class="btn dk sm" data-pact="add" data-f="${esc(f)}">Adicionar</button>${U.replacing ? `<button class="btn dk sm" data-pact="useasrep" data-f="${esc(f)}">Usar no lugar</button>` : ''}</div></div>`).join('')}</div>` : '<p>Nenhuma foto livre semelhante.</p>';
+  }
+  function newPhoto(p, f) {
+    const im = IMGF[f] || {}; const n = p.photos.length + 1;
+    return { photo_id: `${p.id}-F${String(n).padStart(2, '0')}-${Date.now() % 100000}`, file: f, origin: 'fornecedor', origin_label: 'Foto original do fornecedor', source_url: 'https://whatsapp.com/channel/0029VaezRTXDDmFaE456uB39',
+      source_site: 'Canal WhatsApp do fornecedor - publicação ' + f.split('_')[0], original_filename: f, resolution: im.res || '', sha256: im.sha256 || '', angle: 'frente', angle_conf: 0, angle_status: 'manual',
+      quality: 0.5, model_match: 'adicionada pelo revisor', model_match_conf: 0, variant_match_conf: 0, rights: 'fornecedor_uso_a_confirmar', rights_label: 'Foto do fornecedor - autorização de uso comercial a confirmar', collected: im.published || '', publishable: false };
+  }
+
+  /* ---------- viewer ---------- */
+  let zoom = 0;
+  function openViewer(files, title) {
+    const st = $('#stage'); st.className = 'stage' + (files.length > 1 ? ' cmp' : ''); zoom = 0;
+    st.innerHTML = files.map(f => `<img src="${orig(f)}" alt="">`).join(''); $('#vTitle').textContent = title; $('#vOrig').href = orig(files[0]); $('#viewer').classList.add('on'); fit();
+  }
+  function fit() { [].forEach.call($('#stage').querySelectorAll('img'), im => { im.style.width = zoom ? (im.naturalWidth * zoom) + 'px' : ''; im.style.maxHeight = zoom ? 'none' : 'calc(100vh - 70px)'; }); }
+
+  /* ---------- events ---------- */
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const z = t.closest('[data-zoom]'); if (z && !t.closest('button')) { openViewer([z.dataset.zoom], z.dataset.zoom); return; }
+    if (t.closest('#vClose')) { $('#viewer').classList.remove('on'); return; }
+    const zb = t.closest('[data-z]'); if (zb) { const v = +zb.dataset.z; zoom = v ? (zoom || 0.5) * v : 0; fit(); return; }
+    const tab = t.closest('[data-tab]'); if (tab) { U.tab = tab.dataset.tab; render(); return; }
+    const dt = t.closest('[data-dtab]'); if (dt) { U.dtab = dt.dataset.dtab; renderDlg(); return; }
+    if (t.closest('#dClose')) { U.edit = null; U.sel = []; U.sugg = false; $('#dlg').classList.remove('on'); render(); return; }
+    if (t.closest('#undo') || t.closest('#dUndo')) { if (!hist.length) return toast('Nada para desfazer'); fut.push(JSON.stringify(S)); S = JSON.parse(hist.pop()); return commit('Alteração desfeita'); }
+    if (t.closest('#redo') || t.closest('#dRedo')) { if (!fut.length) return toast('Nada para refazer'); hist.push(JSON.stringify(S)); S = JSON.parse(fut.pop()); return commit('Alteração refeita'); }
+    if (t.closest('#sync')) { prompt('Para atualizar o catálogo (fotos novas do canal do fornecedor + reprocessamento), execute no PowerShell do projeto. Suas correções manuais são preservadas:', '.\\devtools\\catalog\\update-catalog.ps1'); return; }
+    if (t.closest('#expJson')) { download('catalogo-profissional-edicoes.json', JSON.stringify({ exported: new Date().toISOString(), ...S }, null, 1), 'application/json'); return; }
+    if (t.closest('#expWoo')) { return exportWoo(); }
+    const a = t.closest('[data-act]');
+    if (a) {
+      const p = prod(a.dataset.pid); if (!p) return; const act = a.dataset.act;
+      if (act === 'edit') { U.edit = p.id; U.dtab = 'info'; U.sel = []; U.sugg = false; renderDlg(); return; }
+      snap();
+      if (act === 'approve') {
+        if (p.review_status === 'aprovado') { p.review_status = 'aguardando_inspecao'; log(p, 'reopen'); return commit('Produto reaberto'); }
+        const miss = CHECKS.filter(c => !p.checklist[c[0]]).map(c => c[1]);
+        if (miss.length) { hist.pop(); U.edit = p.id; U.dtab = 'verificacao'; renderDlg(); return toast('Para aprovar, confira e marque: ' + miss.join('; ')); }
+        p.review_status = 'aprovado'; log(p, 'approve'); return commit('Produto aprovado (a venda continua bloqueada até os requisitos comerciais)');
+      }
+      if (act === 'reject') { p.review_status = p.review_status === 'rejeitado' ? 'aguardando_inspecao' : 'rejeitado'; log(p, act); return commit(p.review_status === 'rejeitado' ? 'Produto rejeitado' : 'Rejeição desfeita'); }
+      if (act === 'backpack') { p.category = p.category === 'Mochilas' ? 'Bolsas' : 'Mochilas'; p.priority = p.category === 'Mochilas' ? 'baixa' : 'alta'; log(p, 'category', p.category); return commit('Categoria: ' + p.category); }
+      if (act === 'delete') { if (p.review_status === 'aprovado') { hist.pop(); return toast('Reabra o produto antes de excluir.'); } p.deleted = true; log(p, 'delete'); return commit('Produto excluído (restaure em "Rejeitados e excluídos"). Fotos originais não são apagadas.'); }
+      if (act === 'restore') { p.deleted = false; log(p, 'restore'); return commit('Produto restaurado'); }
+      hist.pop(); return;
+    }
+    const p = U.edit && prod(U.edit); if (!p) return;
+    const pa = t.closest('[data-pact]');
+    if (pa) {
+      const act = pa.dataset.pact, id = pa.dataset.ph, k = p.photo_order.indexOf(id);
+      if (act === 'sel') { U.sel = U.sel.includes(id) ? U.sel.filter(x => x !== id) : U.sel.concat(id); return renderDlg(); }
+      if (act === 'compare') { return openViewer(U.sel.map(i => p.photos.find(x => x.photo_id === i).file), 'Comparação lado a lado'); }
+      if (act === 'suggest') { U.sugg = true; U.replacing = null; return renderDlg(); }
+      if (act === 'replace') { U.sugg = true; U.replacing = id; renderDlg(); return toast('Escolha abaixo a foto que substitui a selecionada ("Usar no lugar")'); }
+      snap();
+      if (act === 'left' || act === 'right') { const j = k + (act === 'left' ? -1 : 1); if (j < 0 || j >= p.photo_order.length) { hist.pop(); return; } [p.photo_order[k], p.photo_order[j]] = [p.photo_order[j], p.photo_order[k]]; return commit(); }
+      if (act === 'feat') { p.featured = id; log(p, 'featured', id); return commit('Foto de destaque alterada'); }
+      if (act === 'remove') { p.photos = p.photos.filter(x => x.photo_id !== id); p.photo_order = p.photo_order.filter(x => x !== id); if (p.featured === id) p.featured = p.photo_order[0]; invalidate(p, 'photos'); log(p, 'remove_photo', id); return commit('Foto removida do produto (o arquivo original continua guardado)'); }
+      if (act === 'add') { const x = newPhoto(p, pa.dataset.f); p.photos.push(x); p.photo_order.push(x.photo_id); invalidate(p, 'photos'); log(p, 'add_photo', x.file); return commit('Foto adicionada - confirme que é a mesma bolsa'); }
+      if (act === 'useasrep') { const x = newPhoto(p, pa.dataset.f); const r = U.replacing; p.photos = p.photos.filter(y => y.photo_id !== r).concat(x); p.photo_order = p.photo_order.map(y => y === r ? x.photo_id : y); if (p.featured === r) p.featured = x.photo_id; U.replacing = null; invalidate(p, 'photos'); log(p, 'replace_photo', r + ' -> ' + x.file); return commit('Foto substituída'); }
+      if (act === 'split') {
+        const nid = nextId(p.brand), moved = p.photos.filter(x => U.sel.includes(x.photo_id));
+        const np = clone(p); Object.assign(np, { id: nid, sku: nid, name: p.name + ' (separado)', photos: moved, photo_order: p.photo_order.filter(x => U.sel.includes(x)), featured: U.sel[0], merged_from: [], merge_log: [], merged_records: [], review_status: 'aguardando_inspecao', checklist: Object.fromEntries(CHECKS.map(c => [c[0], false])), split_from: p.id });
+        p.photos = p.photos.filter(x => !U.sel.includes(x.photo_id)); p.photo_order = p.photo_order.filter(x => !U.sel.includes(x)); if (U.sel.includes(p.featured)) p.featured = p.photo_order[0];
+        invalidate(p, 'identity'); invalidate(p, 'photos'); S.products.push(np); log(p, 'split', nid); U.sel = []; return commit('Separado em ' + nid);
+      }
+      hist.pop(); return;
+    }
+    const ma = t.closest('[data-mact]');
+    if (ma) { snap(); const v = ma.dataset.mact;
+      if (v === '__reset') { p.model.status = 'proposto'; } else { if (v !== '__keep') p.model.proposed = v; p.model.status = 'confirmado'; p.specs.Modelo.value = p.model.proposed; p.specs.Modelo.status = 'verificado'; p.specs.Modelo.source = 'confirmado pelo revisor'; }
+      invalidate(p, 'model'); log(p, 'model', p.model.status + ': ' + p.model.proposed); return commit('Modelo: ' + p.model.proposed + ' (' + p.model.status + ')'); }
+    const sa = t.closest('[data-sact]'); if (sa) { snap(); setSize(p, sa.dataset.sact); return commit('Tamanho ' + sa.dataset.sact + ' confirmado'); }
+    const ga = t.closest('[data-gact]');
+    if (ga) { const act = ga.dataset.gact;
+      if (act === 'merge') { const to = prod($('#mergeTo').value); if (!to) return toast('Escolha o produto de destino'); snap();
+        const rec = { id: p.id, brand: p.brand, colour: p.specs.Cor.value, files: p.photos.map(x => x.file), snapshot: clone(p) };
+        p.photos.forEach(x => { if (!to.photos.some(y => y.file === x.file)) { const n = clone(x); n.photo_id = to.id + '-M' + Math.random().toString(36).slice(2, 7); to.photos.push(n); to.photo_order.push(n.photo_id); } });
+        to.merged_from = (to.merged_from || []).concat(p.id); to.merged_records = (to.merged_records || []).concat(rec);
+        to.merge_log = (to.merge_log || []).concat({ action: 'merge', into: to.id, from: p.id, date: new Date().toISOString(), evidence: 'fusão manual pelo revisor', reversible: true });
+        p.deleted = true; p.merged_into = to.id; invalidate(to, 'photos'); log(to, 'merge', p.id); U.edit = to.id; return commit(p.id + ' fundido em ' + to.id); }
+      if (act === 'unmerge') { snap(); const m = p.merge_log[+ga.dataset.k]; const rec = (p.merged_records || []).find(r => r.id === m.from);
+        if (!rec) { hist.pop(); return toast('Registro original não encontrado'); }
+        const files = new Set(rec.files); const back = p.photos.filter(x => files.has(x.file));
+        p.photos = p.photos.filter(x => !files.has(x.file)); p.photo_order = p.photo_order.filter(id => p.photos.some(x => x.photo_id === id)); if (!p.photo_order.includes(p.featured)) p.featured = p.photo_order[0];
+        let old = prod(rec.id);
+        if (old) { old.deleted = false; old.merged_into = null; }
+        else { old = rec.snapshot ? clone(rec.snapshot) : clone(p); Object.assign(old, { id: rec.id, sku: rec.id, name: 'Bolsa ' + rec.brand + (rec.colour ? ' ' + rec.colour : ''), photos: back.map((x, k) => Object.assign(clone(x), { photo_id: rec.id + '-F' + String(k + 1).padStart(2, '0') })), merged_from: [], merged_records: [], merge_log: [], deleted: false, review_status: 'aguardando_inspecao', checklist: Object.fromEntries(CHECKS.map(c => [c[0], false])) });
+          old.photo_order = old.photos.map(x => x.photo_id); old.featured = old.photo_order[0]; S.products.push(old); }
+        m.undone = true; p.merged_from = (p.merged_from || []).filter(x => x !== rec.id); invalidate(p, 'photos'); log(p, 'unmerge', rec.id); return commit('Fusão desfeita: ' + rec.id + ' voltou a ser um produto separado'); }
+      if (act === 'reserve') { snap(); p.reserve = !p.reserve; log(p, 'reserve', p.reserve); return commit(p.reserve ? 'Movido para a reserva' : 'Retirado da reserva'); }
+      if (act === 'fromreserve') { const r = S.products.filter(o => o.reserve && !o.deleted && o.brand === p.brand); if (!r.length) return toast('Não há candidatos da mesma marca na reserva'); snap(); p.reserve = true; r[0].reserve = false; log(p, 'replaced_by', r[0].id); return commit(p.id + ' substituído por ' + r[0].id); }
+    }
+  });
+  function setSize(p, size) {
+    const o = p.size.options.find(x => x.size === size);
+    p.size.value = size; p.size.status = size ? 'confirmado' : 'pendente'; invalidate(p, 'size');
+    ['Largura', 'Altura', 'Profundidade'].forEach(k => Object.assign(p.specs[k], { value: '', status: 'pendente', source: '', note: 'depende do tamanho' }));
+    if (!o) return;
+    if (o.status === 'conflito' || !o.dims_cm) { ['Largura', 'Altura', 'Profundidade'].forEach(k => { p.specs[k].note = 'fontes em conflito: ' + (o.conflict || '') + ' - preencha manualmente após conferir'; p.specs[k].status = 'conflito'; }); return; }
+    const d = o.dims_cm, src = o.sources.map(s => s.url).join(' | '), rel = o.sources.map(s => s.reliability).join('/');
+    const map = { Largura: d.comprimento != null ? d.comprimento : (d.largura != null ? d.largura : d.largura_max), Altura: d.altura, Profundidade: d.comprimento != null ? d.largura : (d.profundidade != null ? d.profundidade : d.profundidade_max) };
+    Object.entries(map).forEach(([k, v]) => { if (v != null) Object.assign(p.specs[k], { value: String(v), unit: 'cm', status: 'proposto', source: src, reliability: rel, note: 'da fonte publicada para o tamanho ' + size + (o.conflict ? ' - atenção: ' + o.conflict : '') + '; confira e confirme editando' }); });
+    log(p, 'size', size);
+  }
+  document.addEventListener('change', e => {
+    const t = e.target, p = U.edit && prod(U.edit); if (!p) return;
+    if (t.matches('[data-ck]')) { snap(); p.checklist[t.dataset.ck] = t.checked; log(p, 'check', t.dataset.ck + '=' + t.checked); if (!t.checked && p.review_status === 'aprovado') p.review_status = 'aguardando_inspecao'; return commit(); }
+    if (t.matches('[data-cm]')) { snap(); p.commercial[t.dataset.cm] = t.checked; log(p, 'commercial', t.dataset.cm + '=' + t.checked); return commit(); }
+    if (t.matches('[data-spec]')) { snap(); const k = t.dataset.spec; Object.assign(p.specs[k], { value: t.value.trim(), status: t.value.trim() ? 'verificado' : 'pendente', source: 'informado pelo revisor', reliability: 'revisor' });
+      invalidate(p, ['Largura', 'Altura', 'Profundidade'].includes(k) ? 'dims' : (k === 'Cor' ? 'colour' : 'material')); log(p, 'spec', k + '=' + t.value); return commit(); }
+    if (t.matches('[data-desc]')) { snap(); p.description[t.dataset.desc] = t.value; p.description.status = 'editado pelo revisor'; invalidate(p, 'description'); return commit(); }
+    if (t.matches('[data-f^="angle:"]')) { snap(); const x = p.photos.find(y => y.photo_id === t.dataset.f.slice(6)); x.angle = t.value; x.angle_status = 'revisor'; x.angle_conf = 1; return commit(); }
+    if (t.matches('[data-f]')) { snap(); const f = t.dataset.f, v = t.value;
+      if (f === 'brand') { p.brand = v; p.brand_status = 'verificada'; p.specs.Marca.value = v; p.specs.Marca.status = 'verificado'; p.specs.Marca.source = 'revisor'; invalidate(p, 'brand'); }
+      else if (f === 'model') { p.model.proposed = v; p.model.status = v ? 'confirmado' : 'proposto'; p.specs.Modelo.value = v; p.specs.Modelo.status = v ? 'verificado' : 'proposto'; invalidate(p, 'model'); }
+      else if (f === 'size') { setSize(p, v); }
+      else if (f === 'category') { p.category = v; if (v === 'Mochilas') p.priority = 'baixa'; }
+      else { p[f] = v; if (f === 'name') invalidate(p, 'name'); }
+      log(p, f, v); return commit(); }
+  });
+  $('#impJson').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const o = JSON.parse(r.result); if (!o.products) throw 0; snap(); S = { v: 1, products: o.products, log: o.log || [], removedIds: o.removedIds || [] }; commit('Alterações restauradas do arquivo'); } catch (x) { toast('Arquivo inválido'); } }; r.readAsText(f); });
+  function download(name, text, type) { const b = new Blob([text], { type }); const u = URL.createObjectURL(b); const a = document.createElement('a'); a.href = u; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  function exportWoo() {
+    const cols = ['SKU', 'Name', 'Published', 'Type', 'Short description', 'Description', 'Regular price', 'Categories', 'Brands', 'Meta: _grifes_sale_gate', 'Meta: _grifes_sale_ok', 'Meta: _grifes_brand_confirmed', 'Meta: _grifes_model', 'Meta: _grifes_review'];
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const rows = S.products.filter(p => !p.deleted && p.review_status !== 'rejeitado').map(p => {
+      const sale = Object.values(p.commercial).every(Boolean) && p.price;
+      return [p.sku, p.name, -1, 'simple', p.description.short, p.description.long, p.price, p.category === 'Mochilas' ? 'Mochilas' : 'Bolsas > ' + p.brand, p.brand, 'yes', sale ? 'yes' : 'no',
+        p.brand_status === 'verificada' ? 'yes' : 'no', p.model.status === 'confirmado' ? p.model.proposed : '', p.review_status].map(q).join(',');
+    });
+    download('woocommerce-rascunho.csv', '﻿' + cols.map(q).join(',') + '\n' + rows.join('\n'), 'text/csv');
+    toast('Exportado como RASCUNHO (Published = -1). Venda liberada só com todos os requisitos comerciais e preço.');
+  }
+  render();
+})();
+</script>
+</body>
+</html>

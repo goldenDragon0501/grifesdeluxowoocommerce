@@ -113,6 +113,11 @@ if ($External) {
     # No personal data / dev markers in public output
     Test-Result (-not ($all -match 'preview@example\.invalid')) 'placeholder admin e-mail not printed'
     Test-Result (-not ($all -match 'LOCAL – pagamentos')) 'no local admin bar'
+    # Demonstration notice + no unsupported authenticity statements (banner, side menu, home, product page)
+    $prodBody = if ($prodUrl) { (Invoke-Req ($prodUrl -replace "^https://[^/]+", '')).Body } else { '' }
+    Test-Result ($homePage.Body -match 'gl-demo-note' -and $sel.Body -match 'gl-demo-note') 'demonstration notice on every page'
+    $claims = [regex]::Matches($all + $prodBody, '(?i)originais com tags|QR code|Produtos originais|dust bag da marca').Count
+    Test-Result ($claims -eq 0) "no authenticity claims on home / Bolsas / product page ($claims found)"
 }
 Write-Host ("{0} passed, {1} failed" -f $script:pass, $script:fail)
 exit [int]($script:fail -gt 0)
