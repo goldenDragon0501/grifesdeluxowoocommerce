@@ -786,3 +786,12 @@ a.gl-cat:hover .gl-cat__media img { transform: scale(1.06); }
 	.gl-footer__pay li { justify-content: center; }
 	.gl-footer__bottom { padding: 16px var(--gl-pad) 18px; }
 }
+
+/* ---- "Sob consulta" products (grifes-core consult.php): provisional brand, consultation price/note ---- */
+.gl-prov { display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid var(--gl-line-2); border-radius: 10px; font-size: 9px; font-weight: 500; letter-spacing: .08em; text-transform: none; color: var(--gl-muted); vertical-align: 1px; }
+.gl-product__brand + .gl-prov { margin: 0 0 8px 8px; vertical-align: 2px; }
+.gl-consult { font-family: var(--gl-serif); font-style: italic; font-size: 1.05em; color: var(--gl-emerald); letter-spacing: .02em; }
+.gl-model { margin: 6px 0 14px; font-size: 14px; color: var(--gl-text); } .gl-model span { margin-right: 6px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--gl-gold-text); }
+.gl-consult-note { margin: 16px 0 18px; padding: 14px 16px; border: 1px solid var(--gl-line); border-left: 3px solid var(--gl-gold); border-radius: var(--gl-radius-sm); background: var(--gl-ivory); }
+.gl-consult-note strong { display: block; margin-bottom: 4px; font-family: var(--gl-serif); font-size: 19px; font-weight: 500; color: var(--gl-emerald); }
+.gl-consult-note p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--gl-muted); }

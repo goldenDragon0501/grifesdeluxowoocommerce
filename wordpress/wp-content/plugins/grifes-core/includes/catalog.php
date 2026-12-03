@@ -44,7 +44,20 @@ function grifes_core_department_map(): array {
 			'bolsas'   => array(
 				'label'  => __( 'Bolsas', 'grifes-core' ),
 				'slugs'  => array( 'bolsas' ), // Includes its brand sub-categories (Chanel, Dior, …).
-				'groups' => array(),
+				// Existing brand sub-categories of Bolsas; a group is shown only while it has published products
+				// (Hermès etc. stay prepared but hidden until products exist).
+				'groups' => array(
+					'gucci'         => array( 'label' => 'Bolsas Gucci', 'short' => 'Gucci', 'slugs' => array( 'gucci' ) ),
+					'louis-vuitton' => array( 'label' => 'Bolsas Louis Vuitton', 'short' => 'Louis Vuitton', 'slugs' => array( 'louis-vuitton' ) ),
+					'prada'         => array( 'label' => 'Bolsas Prada', 'short' => 'Prada', 'slugs' => array( 'prada' ) ),
+					'hermes'        => array( 'label' => 'Bolsas Hermès', 'short' => 'Hermès', 'slugs' => array( 'hermes' ) ),
+					'chanel'        => array( 'label' => 'Bolsas Chanel', 'short' => 'Chanel', 'slugs' => array( 'chanel' ) ),
+					'dior'          => array( 'label' => 'Bolsas Dior', 'short' => 'Dior', 'slugs' => array( 'dior' ) ),
+					'fendi'         => array( 'label' => 'Bolsas Fendi', 'short' => 'Fendi', 'slugs' => array( 'fendi' ) ),
+					'balenciaga'    => array( 'label' => 'Bolsas Balenciaga', 'short' => 'Balenciaga', 'slugs' => array( 'balenciaga' ) ),
+					'ysl'           => array( 'label' => 'Bolsas YSL', 'short' => 'YSL', 'slugs' => array( 'ysl' ) ),
+					'miumiu'        => array( 'label' => 'Bolsas Miu Miu', 'short' => 'Miu Miu', 'slugs' => array( 'miumiu' ) ),
+				),
 			),
 			'oculos'   => array(
 				'label'  => __( 'Óculos', 'grifes-core' ),

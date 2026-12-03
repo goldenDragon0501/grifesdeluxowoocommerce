@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.3.4' );
+define( 'GRIFES_LUXE_VERSION', '1.3.5' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';

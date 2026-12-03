@@ -5,6 +5,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — handbag collection "sob consulta" (grifes-core 1.4.0 + grifes-luxe 1.3.5; LOCAL ONLY, NOT deployed)
+- 16 handbags approved in the priority-40 workstation (Gucci 7, Louis Vuitton 8, Prada 1; 48 original supplier
+  photos) imported into the LOCAL store with `devtools/catalog/import-bags.php` (simple products, SKU = GL code,
+  existing categories Bolsas > brand, native brand terms; photos are copies, originals untouched).
+- grifes-core `includes/consult.php`: products with meta `_grifes_sale_gate` are shown but never purchasable until
+  "Venda liberada" is ticked in the product editor (and a price exists); "Preço sob consulta" when no price;
+  consultation note on the product page; editor fields Modelo / Marca confirmada / Venda liberada (only on these
+  products). Brands not read on the photos are labelled "marca a confirmar". Jackets unaffected (no meta).
+- grifes-core: Bolsas groups from the EXISTING brand sub-categories (shown only while populated; Hermès hidden).
+- grifes-luxe: card label "Ver detalhes" + provisional-brand tag; no purchase/authenticity assurances on
+  consult-only products; selected department's chips first.
+- Tests: `devtools/catalog/test-bags-site.ps1` 16/16 (desktop + 390 px, purchase refused via URL and Store API,
+  jackets still purchasable); catalog-verify: 16 ADDED + term changes only, 168 existing items unchanged.
 ### Changed — mobile footer centred (grifes-luxe 1.3.4; local, awaiting the owner's review, NOT deployed)
 - Phones (< 600px, single-column footer): logo, tagline, Coleção / Marcas / Atendimento / Pagamento titles and
   links, payment rows (icon + label together, each row centred) and the copyright are centred; short gold rule

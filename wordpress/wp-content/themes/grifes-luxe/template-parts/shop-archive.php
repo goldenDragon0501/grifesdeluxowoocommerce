@@ -32,6 +32,9 @@ $grifes_chips = array(
 		'current' => is_shop() && ! $grifes_sel && ! is_search(),
 	),
 );
+if ( $grifes_sel ) { // the selected department's chips come first
+	usort( $grifes_depts, static fn( $a, $b ) => (int) ( $b['key'] === $grifes_sel['dept'] ) - (int) ( $a['key'] === $grifes_sel['dept'] ) );
+}
 foreach ( $grifes_depts as $d ) {
 	if ( ! $d['groups'] ) {
 		$grifes_chips[] = array( 'label' => $d['label'], 'url' => $d['url'], 'current' => $grifes_sel && $grifes_sel['dept'] === $d['key'] );

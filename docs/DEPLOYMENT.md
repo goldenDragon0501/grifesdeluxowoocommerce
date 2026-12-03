@@ -48,6 +48,18 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
+## Release notes — handbag collection "sob consulta" (grifes-core 1.4.0 + grifes-luxe 1.3.5) — NOT APPROVED YET
+
+Local only. Includes the pending luxe 1.3.4 mobile-footer change. Production requires, after explicit approval:
+1. Full production backup + `devtools/live/snapshot.ps1 -Label before-bags`.
+2. Upload grifes-core 1.4.0 and grifes-luxe 1.3.5 (zips in `C:\devstack\releases\`).
+3. Create the 16 products on production as **draft or private** (never publish purchasable): 48 photos to the
+   Media Library + products via REST (`/wc/v3/products`, same fields as `import-bags.php`; tool to be written
+   when approved). Existing products, prices, stock, Mercado Pago and EnvioEcom are not touched.
+4. Snapshot compare (only the new products/terms may differ), storefront checks as in `test-bags-site.ps1`.
+
+**Rollback:** move the 16 new products (SKU `GL-*`) and their attachments to the trash; restore the previous
+grifes-core / grifes-luxe zips. Local rollback: `C:\devstack\backups\local-db-before-bags-20261203-023121.sql`.
 ## Release notes — mobile cart flow + first-attempt CEP (grifes-core 1.3.3 + grifes-luxe 1.3.3) — `release-20261202-4` — NOT APPROVED YET
 
 Packages: `C:\devstack\releases\grifes-core-1.3.3.zip`, `C:\devstack\releases\grifes-luxe-1.3.3.zip`. Code only:

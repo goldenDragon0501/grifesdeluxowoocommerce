@@ -49,13 +49,14 @@ $grifes_groups  = $GLOBALS['grifes_luxe_card_groups'] ?? array();
 	</div>
 	<div class="gl-card__body">
 		<a class="gl-card__link" href="<?php echo esc_url( $grifes_link ); ?>">
-			<?php if ( $grifes_brand ) : ?><span class="gl-card__brand"><?php echo esc_html( $grifes_brand ); ?></span><?php endif; ?>
+			<?php if ( $grifes_brand ) : ?><span class="gl-card__brand"><?php echo esc_html( $grifes_brand ); ?><?php if ( function_exists( 'grifes_core_brand_is_provisional' ) && grifes_core_brand_is_provisional( $product ) ) : ?> <span class="gl-prov"><?php esc_html_e( 'a confirmar', 'grifes-luxe' ); ?></span><?php endif; ?></span><?php endif; ?>
 			<h3 class="gl-card__title"><?php echo esc_html( $product->get_name() ); ?></h3>
 		</a>
 		<span class="gl-card__price price"><?php echo wp_kses_post( $product->get_price_html() ); ?></span>
 		<div class="gl-card__buy">
 			<?php if ( 'none' === $grifes_qa['type'] || ! $grifes_in ) : ?>
-				<a class="gl-addbtn gl-addbtn--link" href="<?php echo esc_url( $grifes_link ); ?>"><?php echo $grifes_in ? esc_html__( 'Ver opções', 'grifes-luxe' ) : esc_html__( 'Ver produto', 'grifes-luxe' ); ?></a>
+				<?php $grifes_consult = function_exists( 'grifes_core_is_consult_only' ) && grifes_core_is_consult_only( $product ); ?>
+				<a class="gl-addbtn gl-addbtn--link" href="<?php echo esc_url( $grifes_link ); ?>"><?php echo $grifes_consult ? esc_html__( 'Ver detalhes', 'grifes-luxe' ) : ( $grifes_in ? esc_html__( 'Ver opções', 'grifes-luxe' ) : esc_html__( 'Ver produto', 'grifes-luxe' ) ); ?></a>
 			<?php else : ?>
 				<button type="button" class="gl-addbtn" data-gl-add="<?php echo (int) $product->get_id(); ?>" data-gl-qa="<?php echo esc_attr( wp_json_encode( $grifes_qa ) ); ?>">
 					<?php echo grifes_luxe_icon( 'bag', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

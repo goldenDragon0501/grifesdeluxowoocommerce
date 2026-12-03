@@ -45,6 +45,12 @@ function grifes_luxe_loop_title(): void {
  * (home, "Sobre", "Política de Trocas").
  */
 function grifes_luxe_single_assurances(): void {
+	global $product;
+	// "Sob consulta" items are not sold online and their authenticity is not yet confirmed: no purchase/authenticity claims.
+	if ( function_exists( 'grifes_core_is_consult_only' ) && $product && grifes_core_is_consult_only( $product ) ) {
+		printf( '<ul class="gl-assurances"><li>%s<span><a href="%s">%s</a></span></li></ul>', grifes_luxe_icon( 'chat', 18 ), esc_url( grifes_luxe_page_url( 'contato' ) ), esc_html__( 'Fale com o atendimento sobre esta peça', 'grifes-luxe' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		return;
+	}
 	$items = array(
 		array( 'shield', __( 'Compra segura pelo Mercado Pago', 'grifes-luxe' ) ),
 		array( 'tag', __( 'Produtos originais, com tags e QR code interno', 'grifes-luxe' ) ),

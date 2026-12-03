@@ -19,10 +19,12 @@ function grifes_core_brand_html( $product, string $class = 'gl-brand', bool $lin
 	}
 	$term = $terms[0];
 	$url  = get_term_link( $term );
+	$prov = function_exists( 'grifes_core_brand_is_provisional' ) && grifes_core_brand_is_provisional( $product )
+		? ' <span class="gl-prov">' . esc_html__( 'marca a confirmar', 'grifes-core' ) . '</span>' : '';
 	if ( $link && ! is_wp_error( $url ) ) {
-		return sprintf( '<a class="%s" href="%s">%s</a>', esc_attr( $class ), esc_url( $url ), esc_html( $term->name ) );
+		return sprintf( '<a class="%s" href="%s">%s</a>%s', esc_attr( $class ), esc_url( $url ), esc_html( $term->name ), $prov );
 	}
-	return sprintf( '<span class="%s">%s</span>', esc_attr( $class ), esc_html( $term->name ) );
+	return sprintf( '<span class="%s">%s%s</span>', esc_attr( $class ), esc_html( $term->name ), $prov );
 }
 
 // Brand above the title in product loops (cards link to the product, so no nested link).
