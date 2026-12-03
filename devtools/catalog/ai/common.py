@@ -8,6 +8,7 @@ MODELS = r"C:\devstack\ai\models"
 os.environ.setdefault("HF_HOME", os.path.join(MODELS, "hf"))
 os.environ.setdefault("TORCH_HOME", os.path.join(MODELS, "torch"))
 os.environ.setdefault("OPENCLIP_CACHE_DIR", os.path.join(MODELS, "open_clip"))
+os.environ.setdefault("HF_HUB_OFFLINE", "1")  # models are cached locally: no network calls at all
 
 # Category -> English prompt variants (CLIP-style models understand English best); labels stay PT-BR.
 CATEGORIES = {

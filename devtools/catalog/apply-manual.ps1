@@ -34,8 +34,10 @@ foreach ($p in $data.products) {
             ai_suggested_similarity = $ph.ai_suggested_similarity; selection = $(if ($null -ne $ph.ai_suggested_similarity) { 'sugerida pela IA (confirmar)' } else { 'escolhida na revisão' }) }
     }
     $missing = @('01-frente', '02-lateral-verso', '03-detalhe-interior') | Where-Object { $photos.slot -notcontains $_ }
-    [pscustomobject][ordered]@{ product_id = $p.id; brand = $p.brand; model = $p.model; model_note = 'informado manualmente; vazio = não confirmado'; colour = $p.colour
-        category = 'Bolsas'; status = $p.status; review_checklist = $p.checks; photos = $photos; missing_photos = @($missing); complete = (@($missing).Count -eq 0)
+    $cat = if ($p.category) { $p.category } else { 'Bolsas' }
+    [pscustomobject][ordered]@{ product_id = $p.id; name = $p.name; brand = $p.brand; brand_evidence = $p.brand_evidence; model = $p.model; model_note = 'informado manualmente; vazio = não confirmado'; colour = $p.colour
+        description = $p.description; featured_photo = $p.featured_photo; featured_slot = $p.featured_slot; same_bag_check = $p.same_bag_check; alerts = @($p.alerts); origin = $p.origin
+        category = $cat; status = $p.status; review_checklist = $p.checks; photos = $photos; missing_photos = @($missing); complete = (@($missing).Count -eq 0)
         supplier = $p.supplier; stock = $p.stock; price = $p.price; authenticity = $p.authenticity; notes = $p.notes; source_export = (Split-Path $Json -Leaf)
     } | ConvertTo-Json -Depth 5 | Out-File -Encoding utf8 (Join-Path $d 'product.json')
     $n++

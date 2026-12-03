@@ -17,9 +17,80 @@ function SetSel([string]$id, [string]$v) { J "const s=document.querySelector('$i
 $dlDir = 'C:\devstack\tmp\p40-dl'; if (Test-Path $dlDir) { Remove-Item -Recurse -Force $dlDir }; New-Item -ItemType Directory $dlDir | Out-Null
 try {
     Start-CdpChrome 'C:\devstack\tmp\p40-inspect-test' 9820
-    Set-Viewport 1600; Add-InitScript "window.__errs=[];window.addEventListener('error',e=>window.__errs.push(e.message));"
+    Set-Viewport 1600; Add-InitScript "window.__errs=[];window.addEventListener('error',e=>window.__errs.push(e.message));window.confirm=()=>true;"
     Send-Cdp 'Browser.setDownloadBehavior' @{ behavior = 'allow'; downloadPath = $dlDir } | Out-Null
     Open-Url $url; J "localStorage.removeItem('gl-p40-inspect-v2'); location.reload(); return 1" | Out-Null; Start-Sleep 3
+    # ---------- prepared-products gallery (default view) ----------
+    function Cards { [int](J "return document.querySelectorAll('#cards .card').length") }
+    function CardBtn([string]$prodId, [string]$c) { J "document.querySelector('#cards .card[data-pid=""$prodId""] [data-c=$c]').click(); return 1" | Out-Null }
+    $orig14 = 'GL-GUC-001','GL-GUC-002','GL-GUC-003','GL-GUC-004','GL-GUC-005','GL-GUC-006','GL-LV-001','GL-LV-002','GL-LV-003','GL-LV-004','GL-LV-005','GL-LV-006','GL-LV-007','GL-PRA-001'
+    Check 'gallery of prepared products is the default view' ((J "return document.body.className") -eq 'v-cards' -and (Cards) -ge 14) "$(Cards) cards"
+    $ids = (J "return [...document.querySelectorAll('#cards .card')].map(c=>c.dataset.pid).join(',')") -split ','
+    Check 'existing 14 products preserved' (@($orig14 | Where-Object { $ids -notcontains $_ }).Count -eq 0) ''
+    $autoN = [int](St "S.products.filter(p=>p.key && p.key.startsWith('AUTO')).length")
+    Check 'automatic extraction added its proposals (no fabricated photos)' ($autoN -ge 1 -and [int](St "S.products.filter(p=>p.key).filter(p=>p.slots.filter(Boolean).length!==3).length") -eq 0) "$autoN new"
+    Check 'each card: 3 large photos, name, brand evidence, Edit/Approve/Reject/Replace' ((J "return [...document.querySelectorAll('#cards .card')].every(c=>c.querySelectorAll('.cph .ph').length===3 && c.querySelector('.cname') && c.querySelector('.ev') && ['edit','approve','reject','replace'].every(a=>c.querySelector('[data-c='+a+']')))") -eq $true) ''
+    $w = [double](J "return document.querySelector('#cards .cph img').getBoundingClientRect().width"); Check 'photos are large (2 cards per row at 1600px)' ($w -ge 220) "$([int]$w)px wide"
+    Check 'uncertain brands clearly flagged' ([int](J "return [...document.querySelectorAll('#cards .ev')].filter(e=>/INCERTA|SEM EVIDÊNCIA|incorreta/.test(e.textContent)).length") -ge 1) ''
+    Check 'brand read on the photo shown as confirmed' ([int](J "return document.querySelectorAll('#cards .ev.ok').length") -ge 1) ''
+    Check 'shortage reported (collection cannot supply the rest)' ((J "return document.querySelector('.shortage').innerText") -match 'Faltam \d+ bolsas') (J "return document.querySelector('.shortage').innerText.slice(0,90)")
+    Check 'duplicate detection' ([int](J "return [...document.querySelectorAll('#cards .als li')].filter(l=>/duplicado/.test(l.textContent)).length") -ge 1) ''
+    Check 'same-bag check on every product' ([int](J "return [...document.querySelectorAll('#cards .card')].filter(c=>/mesma bolsa|outra bolsa|Faltam/i.test(c.querySelector('.als').textContent)).length") -eq (Cards)) ''
+    $first = J "return [...document.querySelectorAll('#cards .card')].map(c=>c.dataset.pid)[0]"
+    Check 'ranked by evidence strength (brand read first)' ((J "return document.querySelector('#cards .card .ev').className") -match 'ok') $first
+    # edit dialog
+    $ed = 'GL-GUC-003'; CardBtn $ed 'edit'
+    Check 'edit dialog opens' ((J "return document.querySelector('#dlg').classList.contains('open') && !!document.querySelector('[data-ef=name]')") -eq $true) ''
+    function EF([string]$f, [string]$v) { J "const e=document.querySelector('[data-ef=$f]'); e.focus(); e.value='$v'; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return 1" | Out-Null }
+    EF 'name' 'Bolsa de teste'; EF 'description' 'Descricao de teste'; EF 'price' '1234,50'; EF 'colour' 'Teste'; EF 'model' 'Modelo teste'
+    SetSel '[data-ef=category]' 'Jaquetas'
+    $pe = St "JSON.stringify((({name,description,price,colour,model,category})=>({name,description,price,colour,model,category}))(S.products.find(p=>p.id==='$ed')))"
+    Check 'edit name, description, price, colour, model, category (saved)' ($pe -match 'Bolsa de teste' -and $pe -match 'Descricao de teste' -and $pe -match '1234,50' -and $pe -match 'Teste' -and $pe -match 'Modelo teste' -and $pe -match 'Jaquetas') $pe
+    $s0 = St "JSON.stringify(S.products.find(p=>p.id==='$ed').slots)"
+    J "document.querySelector('[data-c=eright][data-k=""0""]').click(); return 1" | Out-Null
+    Check 'change photo order' ((St "JSON.stringify(S.products.find(p=>p.id==='$ed').slots)") -ne $s0) ''
+    J "document.querySelector('[data-c=efeat][data-k=""2""]').click(); return 1" | Out-Null
+    Check 'choose featured photo' ((St "(p=>p.featured===p.slots[2])(S.products.find(p=>p.id==='$ed'))") -eq $true) ''
+    J "document.querySelector('[data-c=epick][data-k=""1""]').click(); return 1" | Out-Null
+    $pickN = [int](J "return document.querySelectorAll('.strip [data-c=eset]').length"); $newImg = J "return document.querySelector('.strip [data-c=eset]').dataset.img"
+    J "document.querySelector('.strip [data-c=eset]').click(); return 1" | Out-Null
+    Check 'replace a photo (free, similar photos offered)' ($pickN -gt 0 -and (St "S.products.find(p=>p.id==='$ed').slots[1]") -eq $newImg) "$pickN offered -> $newImg"
+    SetSel '[data-ef=brand]' 'Prada'
+    $ed2 = St "S.products.find(p=>p.name==='Bolsa de teste').id"
+    Check 'change brand (new code)' ($ed2 -match '^GL-PRA-\d{3}$') $ed2
+    J "document.querySelector('[data-c=close]').click(); return 1" | Out-Null
+    Check 'card shows the edits' ((J "return document.querySelector('#cards .card[data-pid=""$ed2""]').innerText") -match 'Bolsa de teste') ''
+    # approve / reject / delete / restore / replace
+    $ap = St "S.products.find(p=>!p.deleted && p.slots.every(Boolean) && ['Gucci','Louis Vuitton'].includes(p.brand) && p.status==='rascunho').id"
+    CardBtn $ap 'approve'; Check 'approve from the card (alerts confirmed)' ((St "S.products.find(p=>p.id==='$ap').status") -eq 'aprovado') $ap
+    CardBtn $ap 'approve'; Check 'undo approval' ((St "S.products.find(p=>p.id==='$ap').status") -eq 'rascunho') ''
+    CardBtn $ap 'reject'; Check 'reject from the card' ((St "S.products.find(p=>p.id==='$ap').status") -eq 'rejeitado') ''
+    CardBtn $ap 'reject'
+    CardBtn $ap 'delete'; Check 'delete -> trash' ((St "S.products.find(p=>p.id==='$ap').deleted") -eq $true -and -not ((J "return [...document.querySelectorAll('#cards .card')].map(c=>c.dataset.pid).join(',')") -split ',' -contains $ap)) ''
+    J "document.querySelector('[data-cf=trash]').click(); return 1" | Out-Null; CardBtn $ap 'restore'
+    Check 'restore from trash' ((St "S.products.find(p=>p.id==='$ap').deleted") -eq $false) ''
+    J "document.querySelector('[data-cf=all]').click(); return 1" | Out-Null
+    $rp = 'GL-LV-007'; CardBtn $rp 'replace'
+    $cn = [int](J "return document.querySelectorAll('#dlg [data-c=usecand]').length")
+    if ($cn -gt 0) {
+        J "document.querySelector('#dlg [data-c=usecand]').click(); return 1" | Out-Null
+        $nw = St "S.products[S.products.length-1].id"
+        Check 'replace product with a ranked candidate (old one -> rejected)' ((St "S.products.find(p=>p.id==='$rp').status") -eq 'rejeitado' -and $nw -ne $rp) "$rp -> $nw ($cn candidates)"
+    } else { Check 'replace product dialog lists candidates' $false 'no candidates' }
+    $fx = J "const b=document.querySelector('#cards [data-c=fix]'); if(!b) return ''; const id=b.closest('[data-pid]').dataset.pid; b.click(); return id"
+    if ($fx) { Check 'automatic replacement of a doubtful photo' ([int](St "Object.keys(S.products.find(p=>p.id==='$fx').auto||{}).length") -ge 1) $fx }
+    J "document.querySelector('[data-c=cands]').click(); return 1" | Out-Null
+    Check 'reserve candidates ranked by evidence' ([int](J "return document.querySelectorAll('#dlg .cand').length") -ge 1) "$(J "return document.querySelectorAll('#dlg .cand').length") candidates"
+    J "document.querySelector('#dlg [data-c=close]').click(); return 1" | Out-Null
+    SetSel '#cSort' 'weak'; Check 'sort weakest first' ((J "return document.querySelector('#cards .card .ev').className") -notmatch ' ok') ''
+    SetSel '#cSort' 'evid'
+    J "location.reload(); return 1" | Out-Null; Start-Sleep 3
+    Check 'changes persist after reload' ((St "S.products.find(p=>p.id==='$ed2').name") -eq 'Bolsa de teste' -and (J "return document.querySelector('#cards .card[data-pid=""$ed2""]') !== null") -eq $true) ''
+    Set-Viewport 390; Start-Sleep 1
+    Check 'gallery at phone width: no horizontal overflow' ((J "return document.querySelector('#cards').scrollWidth <= innerWidth") -eq $true) ''
+    Set-Viewport 1600; Start-Sleep 1
+    J "localStorage.removeItem('gl-p40-inspect-v2'); location.reload(); return 1" | Out-Null; Start-Sleep 3
+    J "document.querySelector('[data-view=work]').click(); return 1" | Out-Null
     Check 'three panels' ((J "return !!document.querySelector('#left .seg') && !!document.querySelector('#center .grid') && !!document.querySelector('#right .plist')") -eq $true) ''
     Check 'handbag gallery = 240' ((Tiles) -eq 240) "$(Tiles)"
     J "document.querySelector('#src [data-v=others]').click(); return 1" | Out-Null; Check 'other photos gallery = 194' ((Tiles) -eq 194) "$(Tiles)"
@@ -35,7 +106,7 @@ try {
     SetSel '#fStatus' 'owned'; $ow = Tiles; Check 'assigned photos (previous proposals kept)' ($ow -ge 10) "atribuídas = $ow"
     SetSel '#fStatus' 'free'; $fr = Tiles; Check 'unassigned photos filter' ($fr + $ow -le 240 -and $fr -gt 0) "livres = $fr"
     SetSel '#fStatus' ''
-    Check 'previous 14 proposals preserved' ([int](J "return document.querySelectorAll('#right .plist [data-pick]').length") -eq 14) ''
+    Check 'previous 14 proposals preserved (+ automatic proposals)' ([int](J "return document.querySelectorAll('#right .plist [data-pick]').length") -ge 14) ''
     J "document.querySelector('#center .tile [data-act=similar]').click(); return 1" | Out-Null
     Check '20 most similar photos (with score)' ((Tiles) -eq 20 -and [int](J "return document.querySelectorAll('#center .tile .sc').length") -eq 20) ''
     J "document.querySelector('#center [data-tab=neigh]').click(); return 1" | Out-Null; Check 'same post + neighbouring posts' ((Tiles) -gt 1) "$(Tiles) fotos"
@@ -83,7 +154,7 @@ try {
     J "document.querySelector('[data-collapse=l]').click(); return 1" | Out-Null
     Check 'collapse side panel' ((J "return document.querySelector('#app').classList.contains('lc')") -eq $true) ''
     J "document.querySelector('[data-collapse=l]').click(); return 1" | Out-Null
-    Check 'saved persistently in the browser' ([int](St "S.products.length") -ge 15) ''
+    Check 'saved persistently in the browser' ([int](St "S.products.length") -ge 15 + $autoN) ''
     J "document.querySelector('#expFolder').click(); return 1" | Out-Null; Start-Sleep 2
     J "document.querySelector('#expCsv').click(); return 1" | Out-Null; Start-Sleep 2
     J "document.querySelector('#expJson').click(); return 1" | Out-Null; Start-Sleep 2

@@ -42,18 +42,10 @@ with torch.no_grad():
         e = model.encode_text(tok(CUES[k])); e = e / e.norm(dim=-1, keepdim=True); m = e.mean(0); bank.append((m / m.norm()).numpy())
 bank = np.stack(bank)
 
-idx_re = re.compile(r"_(?:s(\d+)|(\d+)of\d+)_")
-C = np.stack([clip_e[f] for f in files]); D = np.stack([dino_e[f] for f in files])
-SC, SD = C @ C.T, D @ D.T
-sim = 0.55 * SD + 0.45 * np.clip((SC - 0.4) / 0.6, 0, 1)
-pos = []
-for f in files:
-    m = idx_re.search(f); pos.append(int(m.group(1) or m.group(2)) if m else 0)
+from simlib import build_sim, position
+sim, SD = build_sim(imgs, clip_e, dino_e)
+pos = [position(f) for f in files]
 posts = [i["post"] for i in imgs]
-for a in range(len(files)):
-    for b in range(len(files)):
-        if a != b and posts[a] == posts[b] and abs(pos[a] - pos[b]) <= 3: sim[a, b] += 0.05
-np.fill_diagonal(sim, -1)
 
 ids = {f: f"IMG-{k + 1:03d}" for k, f in enumerate(files)}
 post_order = sorted(set(posts))
@@ -98,7 +90,21 @@ REFS = {
                "traits": ["Birkin/Kelly: fecho turn-lock com cadeado (cadena) e clochette com chaves", "Constance: fivela grande em H", "Evelyne: H perfurado na lateral",
                           "Carimbo 'HERMÈS PARIS MADE IN FRANCE' gravado no couro", "Costura sela à mão, couros Togo/Epsom/Clemence"]},
 }
-data = {"images": out_imgs, "similar": similar, "previous": prev, "refs": REFS,
+# automatic re-extraction + audit (auto_review.py): file names -> IDs; full similarity matrix for live checks
+auto = None
+ap = os.path.join(OUT, "Reports", "auto-review.json")
+if os.path.exists(ap):
+    A = json.load(open(ap, encoding="utf-8"))
+    conv = lambda c: {**{k: v for k, v in c.items() if k not in ("photos", "group")}, "photos": [ids[f] for f in c["photos"]], "group": [ids[f] for f in c["group"]]}
+    auto = {"report": A["report"], "proposals": [conv(c) for c in A["proposals"]], "reserve": [conv(c) for c in A["reserve"]],
+            "near": [[ids[a], ids[b]] for a, b in A["near_dups"]],
+            "audit": {a["id"]: {"flags": a["flags"], "same_bag": a["same_bag"], "replacement": ids[a["replacement"]["file"]] if a.get("replacement") else None} for a in A["audit"]}}
+    for o in out_imgs:
+        c = A["cues"].get(o["file"])
+        if c: o["cue"] = c["p"]; o["cue_top"] = c["top"]; o["cue_top_p"] = c["top_p"]
+    auto["cue_names"] = A["cue_names"]
+pair = [[int(round(min(0.99, max(0.0, float(sim[a, b]))) * 100)) for b in range(len(files))] for a in range(len(files))]
+data = {"images": out_imgs, "similar": similar, "previous": prev, "refs": REFS, "auto": auto, "pair": pair,
         "note": "Marca 'lida' = nome encontrado por OCR na própria foto. 'IA' = palpite visual (não confirma marca). Nada aqui comprova autenticidade."}
 os.makedirs(os.path.join(OUT, "Review"), exist_ok=True)
 with open(os.path.join(OUT, "Review", "data.js"), "w", encoding="utf-8") as fh:
