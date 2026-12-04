@@ -1,10 +1,10 @@
 ﻿<#
   Design-direction prototypes (LOCAL, production view): screenshots + a short animation GIF per direction.
-    .\devtools\direction-shots.ps1                         # a, b, c
+    .\devtools\direction-shots.ps1                         # royal, a, b, c
     .\devtools\direction-shots.ps1 -Dirs silk -NoGif
   Output: C:\devstack\screens\directions\<dir>\*.png, <dir>-motion.gif, index.html
 #>
-param([string[]]$Dirs = @('silk', 'arch', 'editorial'), [switch]$NoGif, [int]$Port = 9910)
+param([string[]]$Dirs = @('royal', 'silk', 'arch', 'editorial'), [switch]$NoGif, [int]$Port = 9910)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\cdp.ps1"
 $root = 'C:\devstack\screens\directions'; New-Item -ItemType Directory -Force $root | Out-Null
@@ -65,13 +65,13 @@ foreach ($dir in $Dirs) {
     } finally { Stop-CdpChrome }
     if (-not $NoGif) { & 'C:\devstack\php\php.exe' "$PSScriptRoot\gif\make-gif.php" "$out\frames.txt" "$root\$dir-motion.gif" 720 1 | Out-Null; Write-Host "  gif: $root\$dir-motion.gif"; Remove-Item "$out\gif-*.png" }
 }
-$names = @{ silk = 'A — Emerald Silk'; arch = 'B — Golden Architecture'; editorial = 'C — Luxury Editorial' }
+$names = @{ royal = 'R — Royal Emerald (combined)'; silk = 'A — Emerald Silk'; arch = 'B — Golden Architecture'; editorial = 'C — Luxury Editorial' }
 $views = @('home-1440', 'category-1440', 'cards-hover-1440', 'home-390', 'category-390', 'nav-390', 'search-390')
-$cols = foreach ($dir in @('silk', 'arch', 'editorial')) { if (Test-Path "$root\$dir") { "<th>$($names[$dir])<br><a href=""http://localhost:8080/product-category/jaquetas-femininas/?local-preview=1&local-prod=1&local-dir=$dir"">open live prototype</a></th>" } }
+$cols = foreach ($dir in @('royal', 'silk', 'arch', 'editorial')) { if (Test-Path "$root\$dir") { "<th>$($names[$dir])<br><a href=""http://localhost:8080/product-category/jaquetas-femininas/?local-preview=1&local-prod=1&local-dir=$dir"">open live prototype</a></th>" } }
 $rows = foreach ($v in @('motion') + $views) {
-    $cells = foreach ($dir in @('silk', 'arch', 'editorial')) { if (Test-Path "$root\$dir") { $src = if ($v -eq 'motion') { "$dir-motion.gif" } else { "$dir/$v.png" }; "<td><a href=""$src""><img src=""$src"" loading=""lazy""></a></td>" } }
+    $cells = foreach ($dir in @('royal', 'silk', 'arch', 'editorial')) { if (Test-Path "$root\$dir") { $src = if ($v -eq 'motion') { "$dir-motion.gif" } else { "$dir/$v.png" }; "<td><a href=""$src""><img src=""$src"" loading=""lazy""></a></td>" } }
     "<tr><th class=""v"">$v</th>$($cells -join '')</tr>"
 }
-$html = "<!doctype html><html><head><meta charset=""utf-8""><title>Grifes de Luxo — design directions</title><style>body{margin:0;font:14px system-ui;background:#FAF7EF;color:#031A15}h1{margin:0;padding:16px 20px;background:#031A15;color:#E5CF9A;font-size:19px}table{border-collapse:collapse;width:100%}th,td{padding:8px;vertical-align:top;border-bottom:1px solid #e3d8c3}th{color:#062D24}th.v{width:110px;text-align:left;font-weight:500;color:#8A6A2F}img{width:100%;height:auto;display:block;border:1px solid #e3d8c3}a{color:#8A6A2F}</style></head><body><h1>Grifes de Luxo — three design directions (local prototypes, actual storefront)</h1><table><tr><th></th>$($cols -join '')</tr>$($rows -join "`n")</table></body></html>"
+$html = "<!doctype html><html><head><meta charset=""utf-8""><title>Grifes de Luxo — design directions</title><style>body{margin:0;font:14px system-ui;background:#FAF7EF;color:#031A15}h1{margin:0;padding:16px 20px;background:#031A15;color:#E5CF9A;font-size:19px}table{border-collapse:collapse;width:100%}th,td{padding:8px;vertical-align:top;border-bottom:1px solid #e3d8c3}th{color:#062D24}th.v{width:110px;text-align:left;font-weight:500;color:#8A6A2F}img{width:100%;height:auto;display:block;border:1px solid #e3d8c3}a{color:#8A6A2F}</style></head><body><h1>Grifes de Luxo — design directions (local prototypes, actual storefront)</h1><table><tr><th></th>$($cols -join '')</tr>$($rows -join "`n")</table></body></html>"
 [IO.File]::WriteAllText("$root\index.html", $html, [Text.UTF8Encoding]::new($true))
 Write-Host "index: $root\index.html"

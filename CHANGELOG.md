@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — "Royal Emerald" combined design (grifes-luxe 1.6.0 = Package B revision 3; LOCAL, NOT deployed, no zip)
+- New default direction `royal` on the 1.5.0 fluid layer (no rebuild): A's flowing movement, B's framed depth, C's
+  editorial typography. A/B/C stay selectable locally (`?local-dir=r|a|b|c`, floating R/A/B/C switch).
+- Announcement: same four messages, 60 s seamless flow, 12.5 px set with optical centring, haloed gold diamonds, 34 px.
+- Header: layered ivory with champagne light and faint gold silk lines, softly curved lower edge with gold hairline;
+  logo 56 px desktop / 37–46 px phones at its original 900x189 ratio, sheen removed.
+- Sidebar/drawer: layered emerald with gold edge light, silk folds behind the info card, 15 px items, framed 3D active
+  item, count pills, refined submenu (same links, same info text).
+- Banners: asymmetric sculpted panel (inner gold frame), sculptural planes + outlined title word + silk folds + gold
+  ribbons/arch on four parallax depths, slow reflection; italic editorial title; slimmer on bag/checkout/account.
+- Cards: framed 4:5 photograph, brand with gold rule, serif title, 16 px price, gold discount badge, refined
+  favourite and button, restrained desktop tilt (60 %) and 4 % photo zoom; product-page badge matches.
+- Footer: layered emerald with a static silk fold. Home category tiles no longer clip their button at 768–1279 px.
+- New `devtools/visual-inspect.ps1` (8 views x 7 widths, overflow + handbag checks, masked screenshots).
+
 ### Added — fluid design layer, three art directions (grifes-luxe 1.5.0 = Package B revision 2; LOCAL, NOT deployed)
 - `assets/css/fluid.css` + `assets/js/fluid.js` + `inc/design.php` on top of the existing theme (no rebuild, no
   libraries, no images/video): animated announcement ribbon (same four existing messages, seamless loop, pause on

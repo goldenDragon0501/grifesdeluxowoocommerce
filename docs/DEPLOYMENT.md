@@ -101,6 +101,13 @@ Client approval items: `docs/reports/2026-12-04-aprovacoes-cliente-ptbr.md`.
 choice of direction and the client's approval.** Supersedes 1.4.0 as Package B once approved. Before packaging: set the
 chosen direction as the default of `grifes_luxe_design_direction` in `inc/design.php`, rebuild the zip from a tag,
 repeat the Package B checks. Rollback: re-upload `grifes-luxe-1.3.3.zip` (Package A theme). Package A is unaffected.
+
+**Package B revision 3 — grifes-luxe 1.6.0 "Royal Emerald" (combined direction, default) — LOCAL, NOT packaged.**
+Supersedes revision 2. No zip is built until the owner approves the visual result (then the client approval items).
+The A/B/C prototypes remain selectable locally (`?local-dir=r|a|b|c`). After approval: optionally drop the unused
+directions from `fluid.css`/`inc/design.php`, tag, build `grifes-luxe-1.6.0.zip` from the tag, rerun the Package B
+checks (site-audit 8 widths, cart journey, ui, mobile flow, perf). Theme-only release: no database, payment, shipping
+or product change. Rollback: re-upload `grifes-luxe-1.3.3.zip` (Package A theme) in wp-admin, then clear caches.
 ## Release notes — handbag collection "sob consulta" (grifes-core 1.4.0 + grifes-luxe 1.3.5) — NOT APPROVED YET
 
 Local only. Includes the pending luxe 1.3.4 mobile-footer change. Production requires, after explicit approval:

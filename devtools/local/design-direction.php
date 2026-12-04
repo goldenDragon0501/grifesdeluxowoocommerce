@@ -1,14 +1,14 @@
 <?php
 /**
  * LOCAL ONLY - design-direction prototypes for the owner's inspection (grifes-luxe 1.5.0).
- *   ?local-dir=a|b|c  (or silk|arch|editorial) – remembered in a session cookie
+ *   ?local-dir=r|a|b|c  (or royal|silk|arch|editorial) – remembered in a session cookie
  * Shows a small floating A/B/C switcher. Production uses the `grifes_luxe_design_direction` filter default.
  */
 if ( ! function_exists( 'wp_get_environment_type' ) || 'local' !== wp_get_environment_type() ) {
 	return;
 }
 // phpcs:disable WordPress.Security.NonceVerification.Recommended
-$grifes_dir_map = array( 'a' => 'silk', 'b' => 'arch', 'c' => 'editorial' );
+$grifes_dir_map = array( 'r' => 'royal', 'a' => 'silk', 'b' => 'arch', 'c' => 'editorial' );
 $grifes_dir     = isset( $_GET['local-dir'] ) ? sanitize_key( wp_unslash( $_GET['local-dir'] ) ) : ( isset( $_COOKIE['gl_dir'] ) ? sanitize_key( wp_unslash( $_COOKIE['gl_dir'] ) ) : '' );
 $grifes_dir     = $grifes_dir_map[ $grifes_dir ] ?? ( in_array( $grifes_dir, $grifes_dir_map, true ) ? $grifes_dir : '' );
 if ( isset( $_GET['local-dir'] ) && $grifes_dir && ! headers_sent() ) {
@@ -26,7 +26,7 @@ add_action(
 			return;
 		}
 		$cur = grifes_luxe_design_direction();
-		$all = array( 'silk' => array( 'A', 'Emerald Silk' ), 'arch' => array( 'B', 'Golden Architecture' ), 'editorial' => array( 'C', 'Luxury Editorial' ) );
+		$all = array( 'royal' => array( 'R', 'Royal Emerald' ), 'silk' => array( 'A', 'Emerald Silk' ), 'arch' => array( 'B', 'Golden Architecture' ), 'editorial' => array( 'C', 'Luxury Editorial' ) );
 		echo '<nav id="gl-dir-switch" aria-label="Protótipo local: direção visual" style="position:fixed;left:12px;bottom:12px;z-index:9999;display:flex;gap:4px;padding:5px;border-radius:999px;background:rgba(3,26,21,.88);border:1px solid rgba(197,160,89,.6);box-shadow:0 10px 30px -10px #000;font:500 12px/1 Jost,sans-serif">';
 		foreach ( $all as $k => $v ) {
 			$on = $k === $cur;

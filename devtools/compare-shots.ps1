@@ -24,7 +24,7 @@ $views = @(
 )
 if ($Index) {
     $rows = foreach ($v in $views) {
-        "<section><h2>$($v.title)</h2><div class=""pair""><figure><figcaption>Production today (1.3.2)</figcaption><a href=""live/$($v.id).png""><img src=""live/$($v.id).png"" loading=""lazy""></a></figure><figure><figcaption>Local — proposed (core 1.3.3 + luxe 1.4.0)</figcaption><a href=""local/$($v.id).png""><img src=""local/$($v.id).png"" loading=""lazy""></a></figure></div></section>"
+        "<section><h2>$($v.title)</h2><div class=""pair""><figure><figcaption>Production today (1.3.2)</figcaption><a href=""live/$($v.id).png""><img src=""live/$($v.id).png"" loading=""lazy""></a></figure><figure><figcaption>Local — proposed: Royal Emerald (core 1.3.3 + luxe 1.6.0)</figcaption><a href=""local/$($v.id).png""><img src=""local/$($v.id).png"" loading=""lazy""></a></figure></div></section>"
     }
     $html = @"
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grifes de Luxo — before / after</title>
@@ -38,7 +38,7 @@ $($rows -join "`n")
     [IO.File]::WriteAllText("$root\index.html", $html, [Text.UTF8Encoding]::new($false)); Write-Host "index: $root\index.html"; return
 }
 $Site = if ($Live) { 'https://grifesdeluxo.com' } else { 'http://localhost:8080' }
-$Query = if ($Live) { '' } else { 'local-preview=1&local-prod=1' }
+$Query = if ($Live) { '' } else { 'local-preview=1&local-prod=1&local-noswitch=1' }
 function Get-Url([string]$p) { if ($Query) { "$Site$p$(if ($p -match '\?') { '&' } else { '?' })$Query" } else { "$Site$p" } }
 $out = "$root\$(if ($Live) { 'live' } else { 'local' })"; New-Item -ItemType Directory -Force $out | Out-Null
 $product = '/product/jaqueta-feminina-gola-pelo-natural-caramelo/'
