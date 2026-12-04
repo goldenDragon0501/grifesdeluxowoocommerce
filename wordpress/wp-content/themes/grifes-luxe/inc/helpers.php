@@ -63,6 +63,7 @@ function grifes_luxe_icon( string $name, int $size = 20 ): string {
 		'card'    => '<rect x="3.5" y="6" width="17" height="12" rx="1.5"/><path d="M3.5 10h17M7 14.5h4"/>',
 		'gem'     => '<path d="M6.5 4.5h11l3 5-8.5 10-8.5-10 3-5Z"/><path d="M3.5 9.5h17M9.5 4.5l2.5 5 2.5-5M12 19.5l-2.5-10M12 19.5l2.5-10"/>',
 		'plus'    => '<path d="M12 5v14M5 12h14"/>',
+		'truck'   => '<path d="M3.5 6.5h10v10h-10zM13.5 10h4l3 3.2v3.3h-7"/><circle cx="7" cy="17.5" r="1.7"/><circle cx="17" cy="17.5" r="1.7"/>',
 	);
 	if ( ! isset( $paths[ $name ] ) ) {
 		return '';

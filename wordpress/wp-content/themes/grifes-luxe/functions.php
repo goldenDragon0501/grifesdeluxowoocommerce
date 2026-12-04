@@ -8,7 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.3.5' );
+define( 'GRIFES_LUXE_VERSION', '1.4.0' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
@@ -79,8 +79,12 @@ add_action(
 				'storeApi' => esc_url_raw( rest_url( 'wc/store/v1/' ) ),
 				'nonce'    => wp_create_nonce( 'wc_store_api' ),
 				'cartUrl'  => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '',
+				// Phones: card quick-add follows Grifes Core's approved mobile cart redirect (same switch/filter).
+				'goCart'   => defined( 'GRIFES_CORE_VERSION' ) && version_compare( GRIFES_CORE_VERSION, '1.3.3', '>=' ) && wp_is_mobile() && apply_filters( 'grifes_core_mobile_cart_redirect', true ),
 				'i18n'     => array(
 					'choose'   => __( 'Escolha o tamanho', 'grifes-luxe' ),
+					/* translators: %s: attribute name, e.g. "tamanho" */
+					'chooseHint' => __( 'Escolha o %s para adicionar à sacola.', 'grifes-luxe' ),
 					'adding'   => __( 'Adicionando…', 'grifes-luxe' ),
 					'added'    => __( 'Adicionado à sacola', 'grifes-luxe' ),
 					'viewCart' => __( 'Ver sacola', 'grifes-luxe' ),

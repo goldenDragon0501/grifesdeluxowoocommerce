@@ -56,7 +56,7 @@ $grifes_groups  = $GLOBALS['grifes_luxe_card_groups'] ?? array();
 		<div class="gl-card__buy">
 			<?php if ( 'none' === $grifes_qa['type'] || ! $grifes_in ) : ?>
 				<?php $grifes_consult = function_exists( 'grifes_core_is_consult_only' ) && grifes_core_is_consult_only( $product ); ?>
-				<a class="gl-addbtn gl-addbtn--link" href="<?php echo esc_url( $grifes_link ); ?>"><?php echo $grifes_consult ? esc_html__( 'Ver detalhes', 'grifes-luxe' ) : ( $grifes_in ? esc_html__( 'Ver opções', 'grifes-luxe' ) : esc_html__( 'Ver produto', 'grifes-luxe' ) ); ?></a>
+				<a class="gl-addbtn<?php echo ( $grifes_consult || ! $grifes_in ) ? ' gl-addbtn--link' : ''; ?>" href="<?php echo esc_url( $grifes_link ); ?>"><?php echo $grifes_consult ? esc_html__( 'Ver detalhes', 'grifes-luxe' ) : ( $grifes_in ? esc_html__( 'Escolher opções', 'grifes-luxe' ) : esc_html__( 'Ver produto', 'grifes-luxe' ) ); ?></a>
 			<?php else : ?>
 				<button type="button" class="gl-addbtn" data-gl-add="<?php echo (int) $product->get_id(); ?>" data-gl-qa="<?php echo esc_attr( wp_json_encode( $grifes_qa ) ); ?>">
 					<?php echo grifes_luxe_icon( 'bag', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

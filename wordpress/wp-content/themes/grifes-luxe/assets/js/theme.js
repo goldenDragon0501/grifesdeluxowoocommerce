@@ -129,7 +129,8 @@
 		});
 	}
 	if (window.jQuery) {
-		window.jQuery(doc.body).on('added_to_cart removed_from_cart', function () { refreshCartCount(); });
+		// Also after the classic cart's "Atualizar" / remove / undo (the header badge is outside the replaced form).
+		window.jQuery(doc.body).on('added_to_cart removed_from_cart updated_cart_totals updated_wc_div', function () { refreshCartCount(); });
 	}
 	function refreshCartCount() {
 		if (!cfg.storeApi) { return; }
@@ -167,6 +168,7 @@
 			closeAllQuick();
 			btn.classList.add('is-done');
 			toast(t.added || 'Adicionado', true);
+			if (cfg.goCart && cfg.cartUrl) { setTimeout(function () { window.location.href = cfg.cartUrl; }, 350); return; }
 			if (window.jQuery) { window.jQuery(doc.body).trigger('wc_fragment_refresh'); }
 		}).catch(function (err) {
 			var div = doc.createElement('div'); div.innerHTML = err.message || '';
@@ -264,6 +266,17 @@
 		});
 	}
 	function syncAll(form) { form.querySelectorAll('table.variations .has-swatches').forEach(function (c) { var s = c.querySelector('select'), g = c.querySelector('.gl-swatches'); if (s && g) { sync(s, g); } }); }
+	/* Disabled "Adicionar à sacola" says why (until a size/option is chosen). */
+	doc.querySelectorAll('form.variations_form').forEach(function (form) {
+		var btn = form.querySelector('.single_add_to_cart_button'), wrap = form.querySelector('.woocommerce-variation-add-to-cart');
+		if (!btn || !wrap) { return; }
+		var hint = doc.createElement('p'); hint.className = 'gl-choose-hint'; hint.setAttribute('aria-live', 'polite');
+		var lbl = form.querySelector('table.variations th.label label');
+		hint.textContent = (t.chooseHint || 'Escolha o %s para adicionar à sacola.').replace('%s', lbl ? lbl.textContent.trim().toLowerCase() : 'tamanho');
+		wrap.insertBefore(hint, wrap.firstChild);
+		function upd() { hint.hidden = !btn.classList.contains('wc-variation-selection-needed'); }
+		upd(); new MutationObserver(upd).observe(btn, { attributes: true, attributeFilter: ['class'] });
+	});
 	doc.querySelectorAll('form.variations_form').forEach(function (form) {
 		form.querySelectorAll('table.variations select').forEach(function (select) {
 			var cell = select.closest('td');

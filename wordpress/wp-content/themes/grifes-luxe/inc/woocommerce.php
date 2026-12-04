@@ -53,6 +53,8 @@ function grifes_luxe_single_assurances(): void {
 	}
 	$items = array(
 		array( 'shield', __( 'Compra segura pelo Mercado Pago', 'grifes-luxe' ) ),
+		// Fact of the store's configuration (EnvioEcom carriers quoted by CEP); no delivery-time promise.
+		array( 'truck', __( 'Frete calculado pelo CEP na sacola', 'grifes-luxe' ), function_exists( 'wc_get_cart_url' ) && WC()->cart && ! WC()->cart->is_empty() ? wc_get_cart_url() : '' ),
 		array( 'tag', __( 'Produtos originais, com tags e QR code interno', 'grifes-luxe' ) ),
 		array( 'return', __( 'Trocas em até 7 dias após o recebimento', 'grifes-luxe' ), grifes_luxe_page_url( 'politica-de-trocas' ) ),
 		array( 'chat', __( 'Atendimento personalizado', 'grifes-luxe' ), grifes_luxe_page_url( 'contato' ) ),
@@ -67,6 +69,102 @@ function grifes_luxe_single_assurances(): void {
 	}
 	echo '</ul>';
 }
+
+/**
+ * Product-page button says "sacola" like the header, the cards and the cart notice (one word for the cart).
+ * Products that cannot be bought keep WooCommerce's own text.
+ */
+add_filter(
+	'woocommerce_product_single_add_to_cart_text',
+	static function ( $text, $product = null ) {
+		return ( $product instanceof WC_Product && $product->is_purchasable() && $product->is_in_stock() ) ? __( 'Adicionar à sacola', 'grifes-luxe' ) : $text;
+	},
+	20,
+	2
+);
+
+/**
+ * Product gallery loading: the first photo is fetched with high priority, the next one eagerly (first swipe),
+ * the rest only when they are about to be shown. Same files and sizes as before – no quality change.
+ */
+add_filter(
+	'woocommerce_gallery_image_html_attachment_image_params',
+	static function ( array $params, $attachment_id = 0, $size = '', $main = false ): array {
+		static $n = 0;
+		if ( $main ) {
+			$params['loading']       = 'eager';
+			$params['fetchpriority'] = 'high';
+			$n                       = 0;
+		} else {
+			$params['loading'] = ++$n > 1 ? 'lazy' : 'eager';
+		}
+		return $params;
+	},
+	10,
+	4
+);
+// WordPress adds sizes="auto" to lazy images; inside the not-yet-initialised slider that made browsers pick the
+// full-size originals (~450 KB each). The gallery keeps its explicit sizes, so it gets the 600 px files as before.
+add_action( 'woocommerce_before_single_product_summary', static fn() => add_filter( 'wp_img_tag_add_auto_sizes', '__return_false' ), 19 );
+add_action( 'woocommerce_before_single_product_summary', static fn() => remove_filter( 'wp_img_tag_add_auto_sizes', '__return_false' ), 21 );
+// Note: hover zoom stays on for every device – WooCommerce only prints the fullscreen (magnifier) button when zoom is enabled.
+
+/**
+ * Browser-tab titles of the WooCommerce pages in Portuguese (the page titles stored in WordPress are untouched;
+ * the on-page headings are already "Sacola" / "Finalizar compra" / "Minha conta").
+ */
+add_filter(
+	'document_title_parts',
+	static function ( array $parts ): array {
+		$map = array(
+			'cart'      => __( 'Sacola', 'grifes-luxe' ),
+			'checkout'  => __( 'Finalizar compra', 'grifes-luxe' ),
+			'myaccount' => __( 'Minha conta', 'grifes-luxe' ),
+		);
+		foreach ( $map as $page => $label ) {
+			$id = wc_get_page_id( $page );
+			if ( $id > 0 && is_page( $id ) ) {
+				$parts['title'] = $label;
+			}
+		}
+		return $parts;
+	}
+);
+
+/**
+ * One word for the cart everywhere: the header, cards and buttons say "Sacola"; WooCommerce's own cart strings
+ * said "carrinho". Display text only (matched on WooCommerce's English source strings).
+ */
+function grifes_luxe_sacola_strings(): array {
+	return array(
+		'Update cart'                   => __( 'Atualizar sacola', 'grifes-luxe' ),
+		'Cart totals'                   => __( 'Total da sacola', 'grifes-luxe' ),
+		'Your cart is currently empty.' => __( 'Sua sacola está vazia.', 'grifes-luxe' ),
+		'Cart updated.'                 => __( 'Sacola atualizada.', 'grifes-luxe' ),
+		'View cart'                     => __( 'Ver sacola', 'grifes-luxe' ),
+	);
+}
+add_filter(
+	'gettext_woocommerce',
+	static function ( $translation, $text ) {
+		$map = grifes_luxe_sacola_strings();
+		return $map[ $text ] ?? $translation;
+	},
+	20,
+	2
+);
+add_filter(
+	'ngettext_woocommerce',
+	static function ( $translation, $single, $plural, $number ) {
+		if ( '%s has been added to your cart.' === $single ) {
+			/* translators: %s: product name(s) */
+			return 1 === (int) $number ? __( '%s foi adicionado à sua sacola.', 'grifes-luxe' ) : __( '%s foram adicionados à sua sacola.', 'grifes-luxe' );
+		}
+		return $translation;
+	},
+	20,
+	4
+);
 
 /** Grid sizes. */
 add_filter( 'loop_shop_columns', static fn() => 3 );

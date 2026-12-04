@@ -247,4 +247,38 @@ $grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'ocul
 <?php endif; ?>
 
 <?php
+/* ---------- How to buy + brands + contact: facts of the store's setup only (sizes, EnvioEcom by CEP, Mercado Pago Pix/card). ---------- */
+$grifes_home_brands = grifes_luxe_brands();
+$grifes_contact_url = grifes_luxe_page_url( 'contato' );
+?>
+<section class="gl-guide" aria-labelledby="gl-guide-title">
+	<div class="gl-guide__steps">
+		<h2 class="gl-guide__title" id="gl-guide-title"><?php esc_html_e( 'Como comprar', 'grifes-luxe' ); ?></h2>
+		<ol>
+			<li><span>1</span><div><strong><?php esc_html_e( 'Escolha a peça', 'grifes-luxe' ); ?></strong><p><?php esc_html_e( 'Navegue pela coleção ou busque pela marca.', 'grifes-luxe' ); ?></p></div></li>
+			<li><span>2</span><div><strong><?php esc_html_e( 'Selecione o tamanho', 'grifes-luxe' ); ?></strong><p><?php esc_html_e( 'E adicione à sacola.', 'grifes-luxe' ); ?></p></div></li>
+			<li><span>3</span><div><strong><?php esc_html_e( 'Informe o CEP', 'grifes-luxe' ); ?></strong><p><?php esc_html_e( 'O endereço é preenchido e o frete é calculado.', 'grifes-luxe' ); ?></p></div></li>
+			<li><span>4</span><div><strong><?php echo esc_html( grifes_luxe_offers_boleto() ? __( 'Pague com Pix, cartão ou boleto', 'grifes-luxe' ) : __( 'Pague com Pix ou cartão', 'grifes-luxe' ) ); ?></strong><p><?php esc_html_e( 'Pagamento pelo Mercado Pago.', 'grifes-luxe' ); ?></p></div></li>
+		</ol>
+	</div>
+	<div class="gl-guide__side">
+		<?php if ( $grifes_home_brands ) : ?>
+			<h2 class="gl-guide__title"><?php esc_html_e( 'Marcas', 'grifes-luxe' ); ?></h2>
+			<ul class="gl-guide__brands">
+				<?php foreach ( $grifes_home_brands as $brand ) : ?>
+					<li><a href="<?php echo esc_url( get_term_link( $brand ) ); ?>"><?php echo esc_html( $brand->name ); ?><small><?php echo (int) $brand->count; ?></small></a></li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
+		<?php if ( $grifes_contact_url ) : ?>
+			<a class="gl-guide__help" href="<?php echo esc_url( $grifes_contact_url ); ?>">
+				<?php echo grifes_luxe_icon( 'chat', 22 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span><strong><?php esc_html_e( 'Ficou com alguma dúvida?', 'grifes-luxe' ); ?></strong><?php esc_html_e( 'Fale com o atendimento', 'grifes-luxe' ); ?></span>
+				<?php echo grifes_luxe_icon( 'arrow-r', 16 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</a>
+		<?php endif; ?>
+	</div>
+</section>
+
+<?php
 get_footer();

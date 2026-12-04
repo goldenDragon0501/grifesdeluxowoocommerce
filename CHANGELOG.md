@@ -5,6 +5,30 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Changed — customer-experience completion (grifes-luxe 1.4.0; LOCAL, NOT deployed)
+Audit 2026-12-04 of production (read-only) and local: 17 pages x 9 widths (320-1440) — no horizontal overflow, broken
+images, blocking overlays or JS errors on production; defects found were usability/consistency issues (below).
+- Phones: card "Adicionar à sacola" (quick add) now goes to the sacola like the approved product-page redirect
+  (needs grifes-core >= 1.3.3, same `grifes_core_mobile_cart_redirect` switch); desktop keeps the toast.
+- Product page: button "Adicionar à sacola" (was "Adicionar ao carrinho"), hint "Escolha o tamanho para adicionar à
+  sacola." while no size is chosen, factual note "Frete calculado pelo CEP na sacola", raw SEO tags no longer
+  printed (kept on the product), empty gap above the quantity row removed.
+- Gallery: first photo `fetchpriority=high`, second eager, the rest lazy (same files/sizes). WordPress's
+  `sizes="auto"` is kept off inside the gallery (with lazy photos it made the slider download every full-size
+  original, ~450 KB each — caught by the measurement). Local slow-3G product page: 66 -> 52 requests, fully loaded
+  64.8 s -> 37.8 s; first-photo timing gain to be confirmed on production (local PHP server is uncompressed).
+  Hover zoom unchanged (WooCommerce only shows the fullscreen button with zoom on).
+- One word for the cart: WooCommerce's "Atualizar carrinho / Total no carrinho / adicionado ao seu carrinho /
+  carrinho está vazio" -> "sacola" (display strings only); browser-tab titles Sacola / Finalizar compra / Minha conta.
+- Header bag count refreshes after the cart's "Atualizar sacola" / remove (stayed at the old number).
+- Cards: in-stock products that need options use the same filled button ("Escolher opções"); brand line 10 -> 11 px.
+- Tap targets >= 32 px for footer, breadcrumb, brand and product-meta links (were 17-20 px); larger slider-dot hit area.
+- Home: "Como comprar" (4 steps), brands with product counts (live data) and "Fale com o atendimento" — wording
+  limited to the store's real setup (sizes, CEP/frete, Mercado Pago Pix/cartão).
+- Includes the requested mobile footer centring (1.3.4), reviewed again at 320-430 px.
+- Dev tooling: `devtools/site-audit.ps1`, `perf-measure.ps1`, `cart-journey-test.ps1`, `ui-interaction-test.ps1`,
+  `devtools/local/production-view.php` (`?local-prod=1`: local store without the local-only handbags/previews).
+
 ### Added — client collaborative catalog review "Central de Seleção de Produtos" (dev tooling; store catalog unchanged)
 - `devtools/catalog/review-app/`: mobile-first PT-BR web app at `/catalogo-revisao/` on the private preview (same
   Cloudflare tunnel, routed before the preview Basic-auth gate). Own login with two roles (cliente `flavia`, admin),
