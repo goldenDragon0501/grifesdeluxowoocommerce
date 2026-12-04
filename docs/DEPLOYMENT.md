@@ -102,6 +102,43 @@ choice of direction and the client's approval.** Supersedes 1.4.0 as Package B o
 chosen direction as the default of `grifes_luxe_design_direction` in `inc/design.php`, rebuild the zip from a tag,
 repeat the Package B checks. Rollback: re-upload `grifes-luxe-1.3.3.zip` (Package A theme). Package A is unaffected.
 
+### FINAL RELEASE — grifes-core 1.3.3 + grifes-luxe 1.6.0 "Royal Emerald" (owner-approved 2026-12-04) — READY, NOT UPLOADED
+
+Tag `release-20261204-royal` (theme from commit 3eabca3; core = `release-20261204-A`). Production today: core 1.3.2 +
+luxe 1.3.2 (Package A was never uploaded, so this release includes it).
+
+| Package | SHA-256 | Verified |
+|---|---|---|
+| `C:\devstack\releases\grifes-core-1.3.3.zip` | `C3CD2E277F23FCCA8FAD7A972E7DC7ADB612D5D2C1AE41D003DBF6926214E6F4` | 7/7 files = tag A; no handbag module (no consult.php) |
+| `C:\devstack\releases\grifes-luxe-1.6.0.zip` | `6CC18CF9354F071F3B22C3A2728A7E726ADC98B7A4F13277DFB6C5E2BAF128FD` | 37/37 files = 3eabca3; only logo images; no A/B/C prototypes, no switcher, no dev code |
+| rollback `grifes-core-1.3.2.zip` | `29768C4361C0E33B82DD5B948B7BAC31B028D6C0215000B98BEA1AC883BA36B9` | matches the files production serves |
+| rollback `grifes-luxe-1.3.2.zip` | `E15EE7447B8B2AA1DE2834895E86B28C535FE9283104DE48CA2173204ACDBF5C` | matches the files production serves |
+
+**Gates (all required before the upload):** (1) fresh full Hostinger backup (files + database) created AND downloaded;
+(2) Flávia's approval of the Royal Emerald visual update; (3) `.\devtools\live\snapshot.ps1 -Label before-royal-final`
+shows catalog 162 items / sha 5E31C13E…7DD0, settings 77, gateways and zones unchanged.
+
+**Installation (wp-admin, ~5 min, no database change):**
+1. Plugins → Adicionar novo → Enviar plugin → `grifes-core-1.3.3.zip` → Instalar agora → **"Substituir o atual pelo
+   enviado"**. Confirm the list shows Grifes Core 1.3.3, active.
+2. Aparência → Temas → Adicionar novo → Enviar tema → `grifes-luxe-1.6.0.zip` → Instalar agora → **"Substituir o atual
+   pelo enviado"**. Confirm Grifes Luxe 1.6.0 is the active theme. (Do not activate any other theme.)
+3. Purge caches if present (LiteSpeed/Hostinger cache: "Limpar todo o cache"; Cloudflare if used). Assets are
+   versioned (`?ver=1.6.0.<mtime>`) so browsers fetch the new CSS/JS.
+
+**Post-deployment verification (read-only, no orders):** `.\devtools\live\snapshot.ps1 -Label after-royal -Compare
+<before-royal-final dir>` (expect versions 1.3.3/1.6.0, catalog 162 + same sha, 0 settings changed, gateways/zones
+unchanged); `.\devtools\live\audit.ps1`; `.\devtools\site-audit.ps1 -Live -Label live-after-royal`;
+`.\devtools\mobile-flow-test.ps1 -Live -Runs 2`; `.\devtools\cep-transition-test.ps1 -Live`;
+`.\devtools\ui-interaction-test.ps1 -Live -Widths 390`; `.\devtools\link-check.ps1 -Live`;
+`.\devtools\perf-measure.ps1 -Live -Label live-after-royal`; `.\devtools\compare-shots.ps1 -Live` (screenshots); one
+real phone. Checkout must list Mercado Parcelado, Pix, Mercado Pago, Cartão; boleto/lotérica absent.
+
+**Rollback (critical regression):** Plugins → Enviar plugin → `grifes-core-1.3.2.zip` → Substituir; Aparência → Temas →
+Enviar tema → `grifes-luxe-1.3.2.zip` → Substituir; purge cache; rerun snapshot compare. Last resort: restore the
+Hostinger backup taken in gate (1) — files only unless the database was demonstrably affected (it is not touched by
+this release; restoring the DB would discard orders placed after the backup).
+
 **Package B revision 3 — grifes-luxe 1.6.0 "Royal Emerald" (combined direction, default) — LOCAL, NOT packaged.**
 Supersedes revision 2. No zip is built until the owner approves the visual result (then the client approval items).
 The A/B/C prototypes remain selectable locally (`?local-dir=r|a|b|c`). After approval: optionally drop the unused

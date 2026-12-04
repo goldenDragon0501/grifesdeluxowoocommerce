@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Release prepared 2026-12-04 — grifes-core 1.3.3 + grifes-luxe 1.6.0 Royal Emerald (tag `release-20261204-royal`; NOT uploaded)
+- Owner approved Royal Emerald. Theme: A/B/C prototype stages and CSS removed, direction fixed to `royal`, local
+  R/A/B/C switcher deleted. Zips + SHA-256 in `docs/DEPLOYMENT.md`; contents verified file-by-file against git.
+- Tested locally with the exact production pair (core 1.3.3 swapped in, production view): cart journey 44/44, UI 30/30,
+  mobile flow 3/3, CEP 72/72, links 56/0 broken, audit 17 pages x 8 widths 0 overflow/broken/JS errors/blocking
+  layers (max CLS 0.023). Perf (390, fast 3G, 4x CPU): home FCP 4.77 s (5 runs; 1.5.0: 4.85 s), category LCP 5.6 s,
+  product LCP 4.9 s.
+- Production read-only before: core 1.3.2 + luxe 1.3.2, catalog 162 items sha unchanged, 77 settings, gateways and
+  zones unchanged, rollback zips match served files. Upload waits for the full backup and Flávia's approval.
+
 ### Added — "Royal Emerald" combined design (grifes-luxe 1.6.0 = Package B revision 3; LOCAL, NOT deployed, no zip)
 - New default direction `royal` on the 1.5.0 fluid layer (no rebuild): A's flowing movement, B's framed depth, C's
   editorial typography. A/B/C stay selectable locally (`?local-dir=r|a|b|c`, floating R/A/B/C switch).
