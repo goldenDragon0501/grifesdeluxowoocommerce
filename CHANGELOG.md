@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Release preparation 2026-12-04 — Package A (authorized) / Package B (needs client approval); nothing deployed yet
+- Package A = grifes-core 1.3.3 + grifes-luxe 1.3.3 (owner-approved 2026-12-02), tag `release-20261204-A`; both zips
+  verified byte-identical to the approved commit. Package B = grifes-luxe 1.4.0 (visual changes), tag
+  `release-20261204-1`. grifes-core 1.4.0 (handbags) excluded from both.
+- Production verified read-only before deployment (`live/snapshot.ps1`): core 1.3.2 + luxe 1.3.2 installed, catalog
+  162 items / settings / gateways / zones / cart+checkout pages unchanged since 2026-12-02, rollback zips match the
+  served files. Local catalog-verify: the 168 baseline items unchanged (only the 16 local handbags added on 12-03).
+- CEP tests made deterministic (`cep-transition-test.ps1`): ViaCEP/BrasilAPI answered from fixtures by default
+  (`-RealServices` for real calls). The 4 failures of the morning run were B1/B2 calling the real BrasilAPI, which
+  returned 404 for every valid CEP (external outage) — not an application defect. New checks: both services down
+  after a quoted CEP (old address cleared, old quote not reused, clear PT-BR message), manual address never shown as
+  verified, checkout request not blocked once the address is complete. 72/72 on luxe 1.4.0 and on Package A.
+- New `devtools/link-check.ps1` (56 internal links, 0 broken on production and local) and
+  `devtools/compare-shots.ps1` (production vs local screenshots, `C:\devstack\screens\compare\index.html`).
+- Client catalog review app: kept running (same tunnel), database backed up with VACUUM INTO
+  (`backups\review-manual-*.db`, integrity ok).
+
 ### Changed — customer-experience completion (grifes-luxe 1.4.0; LOCAL, NOT deployed)
 Audit 2026-12-04 of production (read-only) and local: 17 pages x 9 widths (320-1440) — no horizontal overflow, broken
 images, blocking overlays or JS errors on production; defects found were usability/consistency issues (below).

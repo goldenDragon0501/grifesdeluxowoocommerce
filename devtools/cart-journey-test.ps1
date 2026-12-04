@@ -1,4 +1,4 @@
-<#
+﻿<#
   Cart journey from a fresh browser (LOCAL; never places an order):
   category page -> card "Adicionar à sacola" -> size picker -> (phone: straight to the sacola) -> quantity 2 ->
   "Atualizar" -> totals doubled -> "Calcular frete" with a CEP -> rates -> remove item -> empty-cart page with
@@ -6,7 +6,8 @@
     .\devtools\cart-journey-test.ps1                       # 390 px
     .\devtools\cart-journey-test.ps1 -Widths 320,390,768,1440
 #>
-param([int[]]$Widths = @(390), [string]$Cep = '01310100', [string]$Site = 'http://localhost:8080', [string]$Query = 'local-preview=1&local-prod=1')
+param([switch]$NoQuickAddRedirect,   # theme < 1.4.0: card quick add shows the toast on phones too
+      [int[]]$Widths = @(390), [string]$Cep = '01310100', [string]$Site = 'http://localhost:8080', [string]$Query = 'local-preview=1&local-prod=1')
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\lib\cdp.ps1"
 function Get-Url([string]$path) { "$Site$path$(if ($path -match '\?') { '&' } else { '?' })$Query" }
@@ -44,7 +45,7 @@ foreach ($w in $Widths) {
         Test-Step 'size picker opens' $opt
         $before = Invoke-Js 'location.pathname'
         [void](Invoke-Press '.gl-qa .gl-qa__opt:not([disabled])' $touch)
-        if ($touch) {
+        if ($touch -and -not $NoQuickAddRedirect) {
             $went = Wait-Js "location.pathname.indexOf('/cart') === 0 && document.readyState === 'complete'" 40
             Test-Step 'phone: goes to the sacola after quick add' $went
         } else {

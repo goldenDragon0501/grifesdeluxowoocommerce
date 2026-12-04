@@ -55,33 +55,47 @@ Pick the smallest step that fixes the problem:
 4. **Last resort** → restore the pre-deployment backup from step 3. ⚠ A full restore overwrites orders and
    customers created after the backup — only with the owner's approval, and export new orders first.
 
-## Release notes — customer-experience release (grifes-core 1.3.3 + grifes-luxe 1.4.0) — `release-20261204-1` — AWAITING APPROVAL
+## Release — Package A (AUTHORIZED): grifes-core 1.3.3 + grifes-luxe 1.3.3 — tag `release-20261204-A` (= commit 613e990)
 
-Recommended next production release. Code only: no settings, pages, products, prices, stock, payment or EnvioEcom
-changes. Contents:
-- grifes-core **1.3.3** (already owner-approved 2026-12-02, never uploaded): mobile direct-to-sacola after adding,
-  first-attempt CEP autofill on slow phones. Package `C:\devstack\releases\grifes-core-1.3.3.zip` (unchanged).
-- grifes-luxe **1.4.0** (supersedes the never-deployed 1.3.3/1.3.4/1.3.5): 1.3.3 notice styling, requested mobile
-  footer centring (1.3.4), handbag-ready but inert card/product markup (1.3.5, no effect without grifes-core 1.4.0),
-  customer-experience polish of 2026-12-04 (see CHANGELOG). Package `C:\devstack\releases\grifes-luxe-1.4.0.zip`.
-- NOT included: grifes-core 1.4.0 ("sob consulta" handbags) – additional scope, waits for the handbag approval.
+Exactly the release the owner approved on 2026-12-02 (mobile cart redirect + first-attempt CEP); never uploaded.
+Production today: core 1.3.2 + luxe 1.3.2 (snapshot 2026-12-04 05:25, catalog 162 items unchanged since 2026-12-02,
+0 settings changed). Code only — no settings, pages, products, prices, stock, payment or EnvioEcom changes.
+- `C:\devstack\releases\grifes-core-1.3.3.zip` — byte-identical to commit 613e990 (7/7 files), redirect ON.
+- `C:\devstack\releases\grifes-luxe-1.3.3.zip` — byte-identical to commit 613e990 (34/34 files). Differs from
+  production 1.3.2 only by the "added to cart" notice: emerald "Ir para a sacola" button (was grey/disabled-looking).
+- NOT included: grifes-core 1.4.0 (handbags "sob consulta"), grifes-luxe 1.4.0 (Package B).
 
-Tested locally with exactly this pair (core 1.3.3 + luxe 1.4.0, production view = without the local handbags):
-mobile flow 2/2, cart journey 22/22, interactions 10/10, page audit clean; full luxe 1.4.0 suite in CHANGELOG.
+Local test of exactly this pair (2026-12-04, production view): mobile flow 4/4 (320/390/430 + 390 slow 3G: phone
+lands in the sacola, CEP filled first attempt, totals correct), 1440 desktop notice, cart journey 22/22,
+interactions 10/10, CEP suite 72/72 (deterministic: lookups from fixtures, outages simulated), page audit 17 pages
+x 3-4 widths: 0 overflow / broken images / blocking layers / JS errors. On phones the card quick add shows the toast
+"Adicionado à sacola · Ver sacola" (the direct jump from cards is part of Package B).
 
-**Steps (owner's admin account):** 0. Backup (Hostinger → Backups or All-in-One WP Migration) +
-`.\devtools\live\snapshot.ps1 -Label before-20261204`. 1. Plugins → Adicionar novo → Enviar plugin →
-`grifes-core-1.3.3.zip` → "Substituir o atual pelo enviado". 2. Aparência → Temas → Adicionar novo → Enviar tema →
-`grifes-luxe-1.4.0.zip` → "Substituir o atual pelo enviado". 3. Purge LiteSpeed/Hostinger cache if present.
-**Verify (read-only, no order):** `.\devtools\live\audit.ps1` (luxe ver 1.4.0, 4 Mercado Pago methods, no boleto,
-EnvioEcom rates); `.\devtools\mobile-flow-test.ps1 -Live -Widths 320,390,430 -Runs 2` and `-Network slow3g`
-(after add → /cart/, CEP filled first attempt); `.\devtools\site-audit.ps1 -Live -Label live-after`;
-`.\devtools\ui-interaction-test.ps1 -Live -Widths 390`; `.\devtools\perf-measure.ps1 -Live` (compare with
-`C:\devstack\screens\perf\live-fast3g-390.json` / `live-slow3g-390.json`); a real phone: add → sacola → checkout.
-**Rollback:** re-upload `grifes-core-1.3.2.zip` and `grifes-luxe-1.3.2.zip` with "Substituir" (byte-identical to the
-current production files, verified 2026-12-02). Quick switches without a re-upload: mobile redirect off with
-`add_filter( 'grifes_core_mobile_cart_redirect', '__return_false' );`.
+**Steps (owner's admin account — no FTP/SSH access exists for us):**
+0. Full backup: Hostinger → Sites → Backups → "Criar backup" (or All-in-One WP Migration → Exportar → Arquivo) and
+   download it. Then `.\devtools\live\snapshot.ps1 -Label before-pkgA`.
+1. Plugins → Adicionar novo → Enviar plugin → `grifes-core-1.3.3.zip` → "Substituir o atual pelo enviado".
+2. Aparência → Temas → Adicionar novo → Enviar tema → `grifes-luxe-1.3.3.zip` → "Substituir o atual pelo enviado".
+3. Purge LiteSpeed/Hostinger cache if present.
+**Verify (read-only, no order is ever sent):** `.\devtools\live\snapshot.ps1 -Label after-pkgA -Compare <before dir>`
+(versions 1.3.3/1.3.3, catalog/settings/gateways/zones unchanged); `.\devtools\live\audit.ps1` (Mercado Pago
+methods, no boleto, EnvioEcom rates); `.\devtools\mobile-flow-test.ps1 -Live -Widths 320,390,430 -Runs 2` and
+`-Widths 390 -Runs 2 -Network slow3g` (after add → /cart/, CEP filled first attempt); `.\devtools\cep-transition-test.ps1
+-Live` (outages simulated in the page: manual entry, no stale quotes; orders blocked in the page) and with
+`-RealServices`; `.\devtools\ui-interaction-test.ps1 -Live -Widths 390`; `.\devtools\link-check.ps1 -Live`;
+`.\devtools\perf-measure.ps1 -Live` (compare with `C:\devstack\screens\perf\live-*-390.json`); a real phone.
+**Rollback:** re-upload `grifes-core-1.3.2.zip` and `grifes-luxe-1.3.2.zip` with "Substituir" (verified 2026-12-04:
+identical to the files production serves). Without a re-upload: `add_filter( 'grifes_core_mobile_cart_redirect',
+'__return_false' );` turns the redirect off.
 
+## Release — Package B (NEEDS CLIENT APPROVAL): grifes-luxe 1.4.0 — tag `release-20261204-1`
+
+Visual/usability changes (CHANGELOG "customer-experience completion"): mobile footer centring, card quick add →
+sacola on phones, "sacola" wording, size hint, shipping line, SEO tags hidden, larger tap targets, home "Como comprar"
++ brands + contact, gallery loading. Requires grifes-core ≥ 1.3.3 (Package A first). Package
+`C:\devstack\releases\grifes-luxe-1.4.0.zip` (byte-identical to the tag). Same steps as Package A step 2 + the same
+verification, plus `.\devtools\site-audit.ps1 -Live -Label live-after-b`. Rollback: re-upload `grifes-luxe-1.3.3.zip`.
+Client approval items: `docs/reports/2026-12-04-aprovacoes-cliente-ptbr.md`.
 ## Release notes — handbag collection "sob consulta" (grifes-core 1.4.0 + grifes-luxe 1.3.5) — NOT APPROVED YET
 
 Local only. Includes the pending luxe 1.3.4 mobile-footer change. Production requires, after explicit approval:
