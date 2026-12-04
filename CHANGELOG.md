@@ -5,6 +5,25 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — fluid design layer, three art directions (grifes-luxe 1.5.0 = Package B revision 2; LOCAL, NOT deployed)
+- `assets/css/fluid.css` + `assets/js/fluid.js` + `inc/design.php` on top of the existing theme (no rebuild, no
+  libraries, no images/video): animated announcement ribbon (same four existing messages, seamless loop, pause on
+  hover/focus, gold separators, light sweep), layered header with gold hairline and glass state on scroll, logo sized
+  by height (no distortion) with a one-time sheen masked to the logo, luxury search (inset surface, gold focus,
+  animated icon, suggestions = the store's own collections/brands, keyboard + ARIA combobox), sidebar/drawer with
+  layered emerald light, gold edge, illuminated active item, staggered submenu, refined info card (same text),
+  collection/page banners as layered SVG "stages" with pointer + scroll parallax and slow drift, chips with depth,
+  cards 4:5 (more of each jacket visible) with brand 11.5 px, price hierarchy, glass favourite, premium buttons,
+  desktop-only 3D tilt + light following the mouse, reveal-on-scroll for content below the first screen.
+- Directions via `grifes_luxe_design_direction` (silk | arch | editorial; default silk until the owner chooses).
+  Local selector: `devtools/local/design-direction.php` (`?local-dir=a|b|c` + floating A/B/C switch).
+- Motion: transform/opacity only; `prefers-reduced-motion` → static ribbon (first message), no parallax/tilt/reveal.
+- Tests (production view): page audit 9 pages x 8 widths (320–1920) 0 overflow / broken / overlays / JS errors, max
+  CLS 0.015; cart journey 22/22; interactions 20/20; mobile flow 3/3. Weight: +~38 KB CSS/JS uncompressed.
+- Fixed (dev tooling): `production-view.php` now runs after WooCommerce's product query (the front-page shop archive
+  showed the local handbags); screenshot scripts mask `bolsa-*` photos.
+- New `devtools/direction-shots.ps1` (screenshots + motion GIF per direction, `C:\devstack\screens\directions\`).
+
 ### Release preparation 2026-12-04 — Package A (authorized) / Package B (needs client approval); nothing deployed yet
 - Package A = grifes-core 1.3.3 + grifes-luxe 1.3.3 (owner-approved 2026-12-02), tag `release-20261204-A`; both zips
   verified byte-identical to the approved commit. Package B = grifes-luxe 1.4.0 (visual changes), tag

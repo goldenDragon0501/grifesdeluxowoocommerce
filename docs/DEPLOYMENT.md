@@ -96,6 +96,11 @@ sacola on phones, "sacola" wording, size hint, shipping line, SEO tags hidden, l
 `C:\devstack\releases\grifes-luxe-1.4.0.zip` (byte-identical to the tag). Same steps as Package A step 2 + the same
 verification, plus `.\devtools\site-audit.ps1 -Live -Label live-after-b`. Rollback: re-upload `grifes-luxe-1.3.3.zip`.
 Client approval items: `docs/reports/2026-12-04-aprovacoes-cliente-ptbr.md`.
+
+**Package B revision 2 — grifes-luxe 1.5.0 (fluid design layer, three directions) — LOCAL, awaiting the owner's
+choice of direction and the client's approval.** Supersedes 1.4.0 as Package B once approved. Before packaging: set the
+chosen direction as the default of `grifes_luxe_design_direction` in `inc/design.php`, rebuild the zip from a tag,
+repeat the Package B checks. Rollback: re-upload `grifes-luxe-1.3.3.zip` (Package A theme). Package A is unaffected.
 ## Release notes — handbag collection "sob consulta" (grifes-core 1.4.0 + grifes-luxe 1.3.5) — NOT APPROVED YET
 
 Local only. Includes the pending luxe 1.3.4 mobile-footer change. Production requires, after explicit approval:

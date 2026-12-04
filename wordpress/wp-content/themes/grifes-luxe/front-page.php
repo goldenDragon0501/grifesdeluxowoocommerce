@@ -105,6 +105,7 @@ $grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'ocul
 				<?php endforeach; ?>
 			</div>
 			<div class="gl-hero__shade" aria-hidden="true"></div>
+			<?php grifes_luxe_stage( 'hero', $s['title'] ); ?>
 			<div class="gl-hero__content">
 				<div class="gl-hero__copy">
 					<p class="gl-hero__eyebrow"><span></span><?php echo esc_html( $s['eyebrow'] ); ?></p>

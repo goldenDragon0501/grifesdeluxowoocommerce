@@ -48,8 +48,9 @@ foreach ( $grifes_brands as $b ) {
 	$grifes_chips[] = array( 'label' => $b->name, 'url' => get_term_link( $b ), 'current' => $grifes_term && (int) $grifes_term->term_id === (int) $b->term_id, 'brand' => true );
 }
 ?>
-<section class="gl-pagehead">
-	<div class="gl-wrap">
+<section class="gl-pagehead gl-pagehead--stage">
+	<?php grifes_luxe_stage( 'head', $grifes_title ); ?>
+	<div class="gl-wrap gl-pagehead__inner">
 		<?php grifes_luxe_breadcrumb(); ?>
 		<p class="gl-eyebrow gl-eyebrow--gold"><?php echo esc_html( $grifes_eyebrow ); ?></p>
 		<h1 class="gl-pagehead__title"><?php echo esc_html( $grifes_title ); ?></h1>

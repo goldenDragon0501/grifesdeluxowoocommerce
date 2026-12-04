@@ -45,7 +45,9 @@ $product = '/product/jaqueta-feminina-gola-pelo-natural-caramelo/'
 function Shot([string]$id, [int]$w, [switch]$Viewport) { if ($Viewport) { Save-Shot "$out\$id.png" $w -Viewport | Out-Null } else { Save-Shot "$out\$id.png" $w | Out-Null }; Write-Host "  $id" }
 Start-CdpChrome "C:\devstack\tmp\compare-$([Environment]::TickCount)" $Port
 try {
-    Set-Viewport 1440; Open-Url (Get-Url '/'); Shot 'home-desktop' 1440
+    Set-Viewport 1440
+    Add-InitScript 'document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "img[src*=\"/bolsa-\"],img[srcset*=\"/bolsa-\"]{visibility:hidden!important}"; document.head.appendChild(s); });'   # never capture supplier handbag photos
+    ; Open-Url (Get-Url '/'); Shot 'home-desktop' 1440
     Open-Url (Get-Url '/product-category/jaquetas-femininas/'); Shot 'listing-desktop' 1440 -Viewport
     Open-Url (Get-Url $product); Shot 'product-desktop' 1440 -Viewport
     Set-Viewport 390

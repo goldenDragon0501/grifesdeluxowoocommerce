@@ -45,14 +45,29 @@ $grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'ocul
 <?php wp_body_open(); ?>
 <a class="gl-skip" href="#gl-main"><?php esc_html_e( 'Pular para o conteúdo', 'grifes-luxe' ); ?></a>
 
-<?php /* Only benefits verified in the store's settings and policy pages. */ ?>
-<div class="gl-announce" role="note">
-	<ul class="gl-announce__list">
-		<li><?php echo grifes_luxe_icon( 'shield', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Compra segura com Mercado Pago', 'grifes-luxe' ); ?></li>
-		<li class="gl-announce__more"><?php echo grifes_luxe_icon( 'pix', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php echo esc_html( grifes_luxe_offers_boleto() ? __( 'Pix, cartão de crédito e boleto', 'grifes-luxe' ) : __( 'Pix e cartão de crédito', 'grifes-luxe' ) ); ?></li>
-		<li class="gl-announce__more"><?php echo grifes_luxe_icon( 'return', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Trocas em até 7 dias', 'grifes-luxe' ); ?></li>
-		<li class="gl-announce__more gl-announce__wide"><?php echo grifes_luxe_icon( 'tag', 14 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><?php esc_html_e( 'Produtos originais com tags e QR code', 'grifes-luxe' ); ?></li>
-	</ul>
+<?php
+/* Only benefits verified in the store's settings and policy pages (same four messages as before). */
+$grifes_announce = array(
+	array( 'shield', __( 'Compra segura com Mercado Pago', 'grifes-luxe' ) ),
+	array( 'pix', grifes_luxe_offers_boleto() ? __( 'Pix, cartão de crédito e boleto', 'grifes-luxe' ) : __( 'Pix e cartão de crédito', 'grifes-luxe' ) ),
+	array( 'return', __( 'Trocas em até 7 dias', 'grifes-luxe' ) ),
+	array( 'tag', __( 'Produtos originais com tags e QR code', 'grifes-luxe' ) ),
+);
+$grifes_announce_list = static function ( bool $clone ) use ( $grifes_announce ): void {
+	echo '<ul class="gl-announce__list"' . ( $clone ? ' aria-hidden="true"' : '' ) . '>';
+	foreach ( $grifes_announce as $a ) {
+		echo '<li>' . grifes_luxe_icon( $a[0], 14 ) . '<span>' . esc_html( $a[1] ) . '</span></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	echo '</ul>';
+};
+?>
+<div class="gl-announce" role="region" aria-label="<?php esc_attr_e( 'Avisos da loja', 'grifes-luxe' ); ?>">
+	<div class="gl-announce__track">
+		<?php
+		$grifes_announce_list( false );
+		$grifes_announce_list( true ); // seamless loop copy (hidden from screen readers)
+		?>
+	</div>
 </div>
 
 <header class="gl-header" id="gl-header">
@@ -63,7 +78,7 @@ $grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'ocul
 		</button>
 
 		<a class="gl-header__logo" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
-			<?php echo grifes_luxe_logo( 'gl-header__logo-img' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span class="gl-logo-sheen" style="--gl-logo:url('<?php echo esc_url( get_stylesheet_directory_uri() . '/assets/img/logo-grifes.webp' ); ?>')"><?php echo grifes_luxe_logo( 'gl-header__logo-img' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 		</a>
 
 		<form role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>" class="gl-search">

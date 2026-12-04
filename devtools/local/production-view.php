@@ -42,7 +42,7 @@ add_action(
 		}
 		$q->set( 'post__not_in', array_merge( (array) $q->get( 'post__not_in' ), $hidden ) );
 	},
-	1
+	999 // after WooCommerce's own product query (front-page shop archive)
 );
 add_action(
 	'template_redirect',

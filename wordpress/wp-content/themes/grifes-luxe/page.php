@@ -26,8 +26,9 @@ if ( $grifes_is_commerce ) {
 while ( have_posts() ) :
 	the_post();
 	?>
-	<section class="gl-pagehead<?php echo $grifes_is_commerce ? ' gl-pagehead--compact' : ''; ?>">
-		<div class="gl-container">
+	<section class="gl-pagehead<?php echo $grifes_is_commerce ? ' gl-pagehead--compact' : ''; ?> gl-pagehead--stage">
+		<?php grifes_luxe_stage( 'head', $grifes_heading ? $grifes_heading : get_the_title() ); ?>
+		<div class="gl-container gl-pagehead__inner">
 			<?php
 			if ( ! $grifes_is_commerce ) {
 				grifes_luxe_breadcrumb();

@@ -8,10 +8,11 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'GRIFES_LUXE_VERSION', '1.4.0' );
+define( 'GRIFES_LUXE_VERSION', '1.5.0' );
 
 require_once get_stylesheet_directory() . '/inc/helpers.php';
 require_once get_stylesheet_directory() . '/inc/woocommerce.php';
+require_once get_stylesheet_directory() . '/inc/design.php';
 
 /**
  * Theme setup (runs after the parent's setup at priority 10).
