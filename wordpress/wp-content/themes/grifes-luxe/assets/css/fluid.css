@@ -1,6 +1,6 @@
 /* ==========================================================================
-   Grifes Luxe 1.5.0 — fluid design layer (loaded after main.css)
-   Shared components + three art directions: .gl-dir-silk (A) | .gl-dir-arch (B) | .gl-dir-editorial (C)
+   Grifes Luxe 1.6.0 — fluid design layer (loaded after main.css)
+   Shared components (base) + Royal Emerald (.gl-dir-royal, the approved direction)
    Motion: transform/opacity only, one easing family, prefers-reduced-motion respected.
    ========================================================================== */
 :root {
@@ -18,8 +18,6 @@
 	--gl-depth-1: inset 0 1px 0 rgba(255, 255, 255, .75), 0 12px 28px -24px rgba(3, 26, 21, .55);
 	--gl-depth-2: 0 28px 56px -38px rgba(3, 26, 21, .75), 0 10px 22px -18px rgba(3, 26, 21, .35);
 }
-.gl-dir-arch { --gl-r-card: 3px; --gl-r-ui: 3px; --gl-r-nav: 3px; }
-.gl-dir-editorial { --gl-r-card: 0px; --gl-r-ui: 0px; --gl-r-nav: 0px; }
 
 @keyframes gl-marquee { to { transform: translate3d(-50%, 0, 0); } }
 @keyframes gl-drop { from { opacity: 0; transform: translate3d(0, -100%, 0); } }
@@ -217,36 +215,6 @@
 .gl-hero { border-radius: var(--gl-r-card); box-shadow: var(--gl-depth-2); }
 .gl-footer { border-top: 0; position: relative; }
 .gl-footer::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--gl-hair); }
-
-/* ==========================================================================
-   B — Golden Architecture: framed planes, bevels, corner brackets
-   ========================================================================== */
-.gl-dir-arch .gl-pagehead--stage { background: linear-gradient(180deg, #0B3C30, var(--gl-midnight)); box-shadow: var(--gl-depth-2), inset 0 0 0 1px rgba(197, 160, 89, .4), inset 0 0 0 6px rgba(3, 26, 21, .55), inset 0 0 0 7px rgba(197, 160, 89, .18); }
-.gl-dir-arch .gl .gl-pagehead__title, .gl-dir-arch .gl-pagehead__title { letter-spacing: .04em; }
-.gl-dir-arch .gl-card { box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgba(197, 160, 89, .2), 0 14px 28px -24px rgba(3, 26, 21, .6); }
-.gl-dir-arch .gl-nav__link.is-active::after { content: ""; position: absolute; inset: 5px; border: 1px solid transparent; border-image: linear-gradient(135deg, var(--gl-gold-hi), transparent 30%, transparent 70%, var(--gl-gold)) 1; pointer-events: none; }
-.gl-dir-arch .gl-announce__list li::after { transform: none; width: 1px; height: 12px; margin-top: -6px; }
-.gl-dir-arch .gl-chip[aria-current="page"] { box-shadow: inset 0 0 0 3px var(--gl-emerald), inset 0 0 0 4px rgba(197, 160, 89, .6), 0 12px 24px -14px rgba(3, 26, 21, .85); }
-.gl-dir-arch .gl-side__card { border-image: linear-gradient(135deg, var(--gl-gold-hi), rgba(197, 160, 89, .1) 40%, var(--gl-gold)) 1; }
-
-/* ==========================================================================
-   C — Luxury Editorial: typography first, asymmetry, hairlines, calm motion
-   ========================================================================== */
-.gl-dir-editorial .gl-pagehead--stage { background: linear-gradient(100deg, var(--gl-midnight), var(--gl-emerald) 42%, #0D4434); min-height: clamp(160px, 18vw, 230px); }
-.gl-dir-editorial .gl .gl-pagehead--stage .gl-pagehead__title, .gl-dir-editorial .gl-pagehead--stage .gl-pagehead__title { font-style: italic; font-weight: 500; font-size: clamp(36px, 4.4vw, 64px); letter-spacing: -.01em; }
-.gl-dir-editorial .gl-pagehead--stage .gl-eyebrow { display: flex; align-items: center; gap: 12px; }
-.gl-dir-editorial .gl-pagehead--stage .gl-eyebrow::before { content: ""; width: 44px; height: 1px; background: var(--gl-gold); }
-@media (min-width: 1024px) { .gl-dir-editorial .gl-pagehead__inner { padding-left: clamp(24px, 6vw, 96px); } }
-.gl-dir-editorial .gl-card { border: 0; border-bottom: 1px solid rgba(197, 160, 89, .35); box-shadow: none; background: transparent; }
-.gl-dir-editorial .gl-card .gl-card__title { font-family: var(--gl-serif); font-size: 17px; line-height: 1.25; }
-.gl-dir-editorial .gl-card__body { padding-inline: 2px; }
-.gl-dir-editorial .gl-nav__link.is-active { background: none; box-shadow: none; }
-.gl-dir-editorial .gl-nav__link.is-active::before { left: 14px; right: 14px; top: auto; bottom: 6px; width: auto; height: 1px; background: var(--gl-hair); }
-.gl-dir-editorial .gl-nav__link { font-family: var(--gl-serif); font-size: 17px; letter-spacing: .02em; font-weight: 500; }
-.gl-dir-editorial .gl-chip { background: transparent; box-shadow: none; border-color: transparent; border-bottom-color: rgba(197, 160, 89, .45); }
-.gl-dir-editorial .gl-chip[aria-current="page"] { background: transparent; color: var(--gl-emerald) !important; border-color: transparent; border-bottom: 2px solid var(--gl-gold); box-shadow: none; font-weight: 500; }
-.gl-dir-editorial .gl-announce { background: var(--gl-midnight); }
-.gl-dir-editorial .gl-announce__list { font-family: var(--gl-serif); font-style: italic; font-size: 14px; letter-spacing: .03em; }
 
 /* ==========================================================================
    R — Royal Emerald (Package B revision 3): A's fluid movement + B's depth + C's typography
