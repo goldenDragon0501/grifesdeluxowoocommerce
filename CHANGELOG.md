@@ -18,6 +18,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
   Passwords not rotated (unchanged); review database, client edits and photos untouched.
 - Tests: public URL 10/10 (form, wrong password refused, client + admin login, cookie flags, session, client still
   cannot export); `test-review.ps1` 74/74.
+- Follow-up: the new auth log showed the remaining client failures as `unknown-user` with the correct password length:
+  the login sheet reads "flavia  cliente  senha" and the role `cliente` was typed as the user name. `cliente` (any role
+  held by exactly one account) is now accepted as an alias - the password is still required; decomposed accents
+  (iOS/macOS) are folded too; unknown names are logged masked (first letter + length). Public URL 15/15, suite 74/74.
 
 ### Release prepared 2026-12-04 — grifes-core 1.3.3 + grifes-luxe 1.6.0 Royal Emerald (tag `release-20261204-royal`; NOT uploaded)
 - Owner approved Royal Emerald. Theme: A/B/C prototype stages and CSS removed, direction fixed to `royal`, local

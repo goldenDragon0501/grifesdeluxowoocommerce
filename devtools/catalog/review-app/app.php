@@ -188,13 +188,23 @@ function rv_login( PDO $db ): bool {
 	$users = is_readable( RV_AUTH ) ? require RV_AUTH : array();
 	// Tolerate how people actually type: "Flávia", " flavia ", and a password pasted with a space/newline
 	// (generated passwords never contain whitespace, so trimming cannot weaken them).
-	$u     = strtolower( strtr( trim( (string) ( $_POST['usuario'] ?? '' ) ), array( 'á' => 'a', 'Á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'é' => 'e', 'É' => 'e', 'ê' => 'e', 'í' => 'i', 'Í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ç' => 'c' ) ) );
+	$typed = trim( (string) ( $_POST['usuario'] ?? '' ) );
+	$u     = (string) preg_replace( '/\p{Mn}/u', '', $typed );   // decomposed accents (a + combining acute, iOS/macOS input)
+	$u     = strtolower( strtr( $u, array( 'á' => 'a', 'Á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'é' => 'e', 'É' => 'e', 'ê' => 'e', 'í' => 'i', 'Í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ç' => 'c' ) ) );
+	// The login sheet lists "usuario  papel  senha"; people type the role ("cliente") as the user name. Accept the role
+	// as an alias when exactly one account has it (the password is still required, so nothing is weakened).
+	if ( ! isset( $users[ $u ] ) ) {
+		$byRole = array_keys( array_filter( $users, static fn( $a ) => $a['role'] === $u ) );
+		if ( 1 === count( $byRole ) ) { $u = $byRole[0]; }
+	}
 	$pw    = trim( (string) ( $_POST['senha'] ?? '' ) );
 	$ok    = isset( $users[ $u ] ) && '' !== $pw && password_verify( $pw, $users[ $u ]['hash'] );
 	if ( ! $ok ) {
 		// Auth log: reason only, never the password; unknown usernames are not echoed.
 		$why = ! is_readable( RV_AUTH ) ? 'auth-file-unreadable' : ( ! isset( $users[ $u ] ) ? 'unknown-user' : ( '' === $pw ? 'empty-password' : 'wrong-password' ) );
-		error_log( '[catalogo-revisao] login failed: ' . $why . ( isset( $users[ $u ] ) ? ' user=' . $u : '' ) . ' pwlen=' . strlen( $pw ) . ' ip=' . $ip );
+		// Unknown names are masked (first letter + length) so a password typed into the user field is never logged.
+		$hint = isset( $users[ $u ] ) ? ' user=' . $u : ' typed=' . ( '' === $typed ? '(empty)' : mb_substr( $typed, 0, 1 ) . '*len' . mb_strlen( $typed ) );
+		error_log( '[catalogo-revisao] login failed: ' . $why . $hint . ' pwlen=' . strlen( $pw ) . ' ip=' . $ip );
 		$db->prepare( 'INSERT INTO login_fail(ip,ts) VALUES(?,?)' )->execute( array( $ip, time() ) );
 		usleep( 600000 );
 		return rv_login_page( 'Usuário ou senha incorretos.' );
