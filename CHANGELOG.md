@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed 2026-12-07 — catalog review app login (`/catalogo-revisao/`, local-only tool behind the tunnel)
+- Diagnosis: both accounts (flavia/cliente, admin/admin) exist and the stored logins verify against their bcrypt
+  hashes; a public POST with them succeeded. The failures came from how the login was reached/typed:
+  `GET /catalogo-revisao/login` (direct visit or reload after a failed attempt) returned raw JSON `{"error":"login"}`
+  with 401; a password pasted with a trailing space/newline or the username typed as "Flávia" was refused; and the
+  `SameSite=Strict` cookie was dropped when the link was opened from WhatsApp/e-mail.
+- Fix: `GET /login` shows the form (or returns a signed-in user to the app); username trimmed + accent-folded and
+  password trimmed (generated passwords never contain whitespace); session cookie `SameSite=Lax` (still Secure +
+  HttpOnly; POSTs keep the X-CSRF token + origin check); auth log lines in the PHP error log with the reason
+  (unknown-user / wrong-password / empty-password) and never the password. Temporary lockout counter cleared.
+  Passwords not rotated (unchanged); review database, client edits and photos untouched.
+- Tests: public URL 10/10 (form, wrong password refused, client + admin login, cookie flags, session, client still
+  cannot export); `test-review.ps1` 74/74.
+
 ### Release prepared 2026-12-04 — grifes-core 1.3.3 + grifes-luxe 1.6.0 Royal Emerald (tag `release-20261204-royal`; NOT uploaded)
 - Owner approved Royal Emerald. Theme: A/B/C prototype stages and CSS removed, direction fixed to `royal`, local
   R/A/B/C switcher deleted. Zips + SHA-256 in `docs/DEPLOYMENT.md`; contents verified file-by-file against git.

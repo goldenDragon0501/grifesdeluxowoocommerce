@@ -43,6 +43,10 @@ function rv_main(): bool {
 		$db = rv_db();
 		if ( '/login' === $sub && 'POST' === $method ) { return rv_login( $db ); }
 		$s = rv_session( $db );
+		if ( '/login' === $sub || '/login/' === $sub ) {   // direct visit / reload of the login URL: show the form (or go in)
+			if ( ! $s ) { return rv_login_page(); }
+			header( 'Location: ' . RV_BASE . ( 'admin' === $s['role'] ? '/admin/' : '/' ) ); http_response_code( 303 ); return true;
+		}
 		if ( '/' === $sub || '/admin/' === $sub || '/admin' === $sub ) {
 			if ( ! $s ) { return rv_login_page(); }
 			if ( str_starts_with( $sub, '/admin' ) && 'admin' !== $s['role'] ) { return rv_text( 403, 'Acesso restrito ao administrador.' ); }
@@ -61,7 +65,7 @@ function rv_main(): bool {
 			}
 			if ( '/logout' === $sub ) {
 				$db->prepare( 'DELETE FROM sessions WHERE token_hash=?' )->execute( array( $s['token_hash'] ) );
-				setcookie( 'gl_rev', '', array( 'expires' => 1, 'path' => RV_BASE . '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => rv_https() ) );
+				setcookie( 'gl_rev', '', array( 'expires' => 1, 'path' => RV_BASE . '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => rv_https() ) );
 				return rv_json( array( 'ok' => true ) );
 			}
 			if ( '/api/upload' === $sub ) { return rv_upload( $db, $s ); }
@@ -182,10 +186,15 @@ function rv_login( PDO $db ): bool {
 	$n->execute( array( $ip ) );
 	if ( (int) $n->fetchColumn() >= 8 ) { return rv_login_page( 'Muitas tentativas. Aguarde 15 minutos.' ); }
 	$users = is_readable( RV_AUTH ) ? require RV_AUTH : array();
-	$u     = strtolower( trim( (string) ( $_POST['usuario'] ?? '' ) ) );
-	$pw    = (string) ( $_POST['senha'] ?? '' );
+	// Tolerate how people actually type: "Flávia", " flavia ", and a password pasted with a space/newline
+	// (generated passwords never contain whitespace, so trimming cannot weaken them).
+	$u     = strtolower( strtr( trim( (string) ( $_POST['usuario'] ?? '' ) ), array( 'á' => 'a', 'Á' => 'a', 'à' => 'a', 'â' => 'a', 'ã' => 'a', 'é' => 'e', 'É' => 'e', 'ê' => 'e', 'í' => 'i', 'Í' => 'i', 'ó' => 'o', 'ô' => 'o', 'õ' => 'o', 'ú' => 'u', 'ç' => 'c' ) ) );
+	$pw    = trim( (string) ( $_POST['senha'] ?? '' ) );
 	$ok    = isset( $users[ $u ] ) && '' !== $pw && password_verify( $pw, $users[ $u ]['hash'] );
 	if ( ! $ok ) {
+		// Auth log: reason only, never the password; unknown usernames are not echoed.
+		$why = ! is_readable( RV_AUTH ) ? 'auth-file-unreadable' : ( ! isset( $users[ $u ] ) ? 'unknown-user' : ( '' === $pw ? 'empty-password' : 'wrong-password' ) );
+		error_log( '[catalogo-revisao] login failed: ' . $why . ( isset( $users[ $u ] ) ? ' user=' . $u : '' ) . ' pwlen=' . strlen( $pw ) . ' ip=' . $ip );
 		$db->prepare( 'INSERT INTO login_fail(ip,ts) VALUES(?,?)' )->execute( array( $ip, time() ) );
 		usleep( 600000 );
 		return rv_login_page( 'Usuário ou senha incorretos.' );
@@ -193,7 +202,9 @@ function rv_login( PDO $db ): bool {
 	$token = bin2hex( random_bytes( 32 ) );
 	$db->prepare( 'INSERT INTO sessions(token_hash,user,role,csrf,created,last_seen) VALUES(?,?,?,?,?,?)' )
 		->execute( array( hash( 'sha256', $token ), $u, $users[ $u ]['role'], bin2hex( random_bytes( 24 ) ), time(), time() ) );
-	setcookie( 'gl_rev', $token, array( 'expires' => time() + 30 * 86400, 'path' => RV_BASE . '/', 'httponly' => true, 'samesite' => 'Strict', 'secure' => rv_https() ) );
+	// Lax (not Strict): a link opened from WhatsApp/e-mail must carry the session; POSTs stay protected by the X-CSRF token.
+	setcookie( 'gl_rev', $token, array( 'expires' => time() + 30 * 86400, 'path' => RV_BASE . '/', 'httponly' => true, 'samesite' => 'Lax', 'secure' => rv_https() ) );
+	error_log( '[catalogo-revisao] login ok: user=' . $u . ' ip=' . $ip );
 	header( 'Location: ' . RV_BASE . ( 'admin' === $users[ $u ]['role'] ? '/admin/' : '/' ) );
 	http_response_code( 303 );
 	return true;
