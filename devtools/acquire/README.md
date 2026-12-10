@@ -91,6 +91,13 @@ only accepts facts entered by a person; nothing is invented.
 * **SKU:** unique; **Propose** gives the next free code (BO-LV-001; jackets JF/JM/JE-XX-NNN).
 * **Variations:** attribute Cor (or Tamanho / Cor). Each option has its own photo, prices and stock.
 
+**Completion form.** Approve, and Export approved (JSON), first ask for anything still missing: model and
+colour, regular and sale price, stock, packed box size, plus optional extra facts (material, bag measurements,
+strap drop, availability, included items). The export walks through every approved product that is missing
+something, one at a time. **Save** fills in the name, description and SKU from those fields when they are empty.
+**Skip** leaves the product as it is: on Approve it is approved anyway, and on export it is exported with
+`ready: false`. **Skip all and export** exports straight away; **Cancel** neither approves nor exports.
+
 The export contains **only products with status approved**. It writes
 `C:\devstack\product-library\exports\store-<time>\products.json` plus `photos\<SKU>\NN-<role>.jpg`.
 Each product carries `ready` and its remaining `issues`, so incomplete listings are visible rather than dropped.

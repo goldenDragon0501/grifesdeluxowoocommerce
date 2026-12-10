@@ -5,6 +5,17 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-10 — acquisition tool: completion form on Approve and before the JSON export
+- The JSON export showed empty name, prices, stock, box size and description for approved products whose store
+  listing had never been filled in. Approve and Export now open a short form asking for model and colour, regular
+  and sale price, stock, packed box size and optional extra facts. Missing fields are highlighted. Save fills in the
+  name, description and SKU from those fields; Skip approves or exports without them; Cancel stops.
+  The export walks every incomplete approved product in turn.
+- The dashboard page is no longer cached by the browser, so updates show without a hard refresh.
+- Tests (headless Chrome on an offline library, 17 checks): the form appears only when info is missing, Save
+  approves with the name, description and SKU derived from the facts, Skip and Cancel behave as described, export
+  asks only for incomplete products, then exports; layout checked at 1440 and 390 px.
+
 ### Added 2026-12-10 — acquisition tool: store listing + approved-only JSON export, reference photos/videos
 - Store listing (PT-BR) per product in the dashboard, checked against the store's rules (name ≤70 chars without
   supplier codes/all-caps/double spaces; existing brand categories, new brands flagged for Flávia; Bolsas → brand,
