@@ -105,6 +105,8 @@ def main():
     ap.add_argument("--rollback")
     a = ap.parse_args()
 
+    if a.site == "live" and (a.apply or a.rollback) and not a.approved_by:
+        sys.exit("live --apply / --rollback needs --approved-by")
     api = Api(a.site)
     if a.rollback:
         rollback(api, a.rollback, a.apply)
