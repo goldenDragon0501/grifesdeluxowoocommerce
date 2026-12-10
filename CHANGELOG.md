@@ -5,6 +5,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-10 — product acquisition test tool (`devtools/acquire/`, local only, no store upload)
+- Discovers products in supplier catalogs, downloads every original photo of each match to
+  `C:\devstack\product-library\<supplier>\<brand>\<category>\<album>\` (images + product-info.json + source-url.txt +
+  download-report.json) and reviews them in a localhost dashboard (gallery, zoom, edit, featured/gallery selection,
+  approve/reject, CSV/JSON export). Modes: manual search, batch, monitoring of saved searches (new albums only), resume.
+- Criteria: brand (aliases, obfuscated spellings normalised), category, type, name, model, SKU, colour, material,
+  style, keywords, exclusions, custom attributes and reference photos (local SigLIP + DINOv2, offline). Every listing
+  gets a verdict: confirmed / potential / uncertain / no_match / excluded / not_evaluated.
+- Adapters: `yupoo` (public pages; throttled; stops on refusal, never bypasses access codes or protections) and
+  `localfolder`. **No WordPress/WooCommerce module**: nothing is uploaded or published; the store is untouched.
+- Tests: offline (text + image search, byte-identical duplicate stored once, field extraction, re-run without
+  re-download, dashboard API incl. origin/host guards); live image search over all 11 pages of one supplier category
+  (1,299 listings, 103 albums opened, 1,211/1,211 photos, 0 failures; the 20 'potential' results are the Capucines
+  albums of the reference photo). Dashboard checked at 1440 and 390 px.
+
 ### DEPLOYED — grifes-core 1.3.3 + grifes-luxe 1.6.0 "Royal Emerald" (uploaded by the owner; verified 2026-12-10)
 - Production verified read-only, no order: versions active; 77 settings / gateways / zones / checkout pages unchanged;
   the 162 baseline products untouched (catalog now 194 with the client's own 24 handbags + 8 variations).

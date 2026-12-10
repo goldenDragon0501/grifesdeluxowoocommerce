@@ -1,0 +1,17 @@
+{
+  "name": "test-capucines-image",
+  "monitor": false,
+  "criteria": {
+    "reference_images": [
+      "C:\\devstack\\product-library\\_refs\\capucines"
+    ]
+  },
+  "options": {
+    "suppliers": [
+      "ivy"
+    ],
+    "categories": [
+      "62774"
+    ]
+  }
+}

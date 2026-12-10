@@ -1,0 +1,81 @@
+{
+  "library_dir": "C:/devstack/product-library",
+  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+  "request_delay_s": 1.5,
+  "host_delay_s": {
+    "x.yupoo.com": 2.0,
+    "photo.yupoo.com": 0.5
+  },
+  "max_retries": 4,
+  "timeout_s": 40,
+  "download_workers": 3,
+  "max_image_attempts": 5,
+  "open_classes": ["confirmed", "potential", "uncertain"],
+  "download_classes": ["confirmed", "potential", "uncertain"],
+  "vision": {
+    "confirmed": 0.80,
+    "potential": 0.72,
+    "uncertain": 0.65
+  },
+  "brand_aliases": {
+    "Louis Vuitton": ["louis vuitton", "louis vuittons", "lv"],
+    "Chanel": ["chanel", "cc"],
+    "Hermès": ["hermes"],
+    "Saint Laurent": ["saint laurent", "ysl", "yves saint laurent"],
+    "Gucci": ["gucci"],
+    "Dior": ["dior", "cd", "christian dior"],
+    "Prada": ["prada"],
+    "Fendi": ["fendi", "fd"],
+    "Givenchy": ["givenchy"],
+    "Valentino": ["valentino"],
+    "Chloé": ["chloe"],
+    "Celine": ["celine"],
+    "Loewe": ["loewe"],
+    "Bottega Veneta": ["bottega veneta", "bottega", "bv"],
+    "Balenciaga": ["balenciaga"],
+    "Burberry": ["burberry"],
+    "Goyard": ["goyard"],
+    "Miu Miu": ["miu miu", "miumiu"],
+    "Balmain": ["balmain"],
+    "Bally": ["bally"],
+    "Moschino": ["moschino"],
+    "Jil Sander": ["jil sander", "jilsander"],
+    "The Row": ["the row"],
+    "Polène": ["polene"],
+    "Zegna": ["zegna"],
+    "Cartier": ["cartier"],
+    "Bvlgari": ["bvlgari", "bulgari"],
+    "Versace": ["versace"],
+    "Dolce & Gabbana": ["dolce gabbana", "dolce & gabbana", "dg"],
+    "Longchamp": ["longchamp", "long champ", "long chanp"],
+    "Maison Margiela": ["maison margiela", "margiela", "maison margiel"],
+    "Naked Wolfe": ["naked wolfe"],
+    "Pinko": ["pinko"],
+    "Chiara Ferragni": ["chiara ferragni"],
+    "Savette": ["savette"],
+    "Rolex": ["rolex"],
+    "Tiffany & Co.": ["tiffany"]
+  },
+  "vocabulary": {
+    "color": ["black", "white", "brown", "beige", "tan", "camel", "grey", "gray", "silver", "gold", "red", "burgundy",
+              "pink", "rose", "green", "olive", "emerald", "blue", "navy", "denim", "yellow", "orange", "purple", "cream", "ivory", "khaki"],
+    "material": ["leather", "calfskin", "lambskin", "caviar", "canvas", "monogram", "suede", "raffia", "straw", "nylon",
+                 "denim", "patent", "crocodile", "python", "tweed", "wool", "cotton", "silk", "satin", "velvet", "metal", "gold", "silver"],
+    "product_type": ["handbag", "bag", "tote", "crossbody", "shoulder bag", "clutch", "backpack", "wallet", "card holder",
+                     "belt", "shoe", "shoes", "sneaker", "sneakers", "boot", "boots", "sandal", "loafer", "heel", "jacket",
+                     "coat", "sunglasses", "glasses", "watch", "bracelet", "necklace", "earring", "ring", "scarf", "hat", "keychain"]
+  },
+  "suppliers": {
+    "ivy": {
+      "adapter": "yupoo",
+      "label": "Ivyluxury (Yupoo)",
+      "owner": "ivyonlinestore",
+      "base_url": "https://x.yupoo.com"
+    },
+    "local-refs": {
+      "adapter": "localfolder",
+      "label": "Local folder (offline test source)",
+      "path": "C:/devstack/product-library/_sources/local-refs"
+    }
+  }
+}

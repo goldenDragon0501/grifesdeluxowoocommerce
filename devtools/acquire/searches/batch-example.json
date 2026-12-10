@@ -1,0 +1,14 @@
+{
+  "searches": [
+    {
+      "name": "example-black-crossbody",
+      "criteria": {"brand": "Louis Vuitton", "product_type": ["crossbody", "bag"], "color": "black"},
+      "options": {"suppliers": ["ivy"], "scope": "auto"}
+    },
+    {
+      "name": "example-shoes-by-photo",
+      "criteria": {"reference_images": ["C:/path/to/reference-photos"]},
+      "options": {"suppliers": ["ivy"], "categories": ["390382"]}
+    }
+  ]
+}

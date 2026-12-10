@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product review</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1b;--mute:#76736c;--line:#e3e0d8;--acc:#1f5c4a;--ok:#2e7d32;--bad:#b3261e;--warn:#a86b00}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:16px;margin:0 12px 0 0;font-weight:600}
+select,input,textarea,button{font:inherit}
+select,input[type=search]{padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+button{padding:6px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.danger{color:var(--bad);border-color:#e6b8b4}
+.counts{color:var(--mute);font-size:12.5px;margin-left:auto}
+main{padding:16px 18px}
+html,body{overflow-x:hidden}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card:hover{border-color:var(--ink)}
+.card .ph{aspect-ratio:1/1;background:#eceae4 center/contain no-repeat}
+.card .bd{padding:9px 10px;display:flex;flex-direction:column;gap:3px}
+.card .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .m{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:5px;flex-wrap:wrap}
+.tag{font-size:11px;padding:1px 7px;border-radius:99px;background:#eee;white-space:nowrap}
+.c-confirmed{background:#d8efe0;color:#14532d}.c-potential{background:#fdf0cf;color:#7a4b00}.c-uncertain{background:#f0e6f6;color:#5b2a7a}
+.c-not_evaluated{background:#e5e7eb;color:#374151}.c-no_match,.c-excluded{background:#f4dcdc;color:#7f1d1d}
+.s-approved{background:var(--ok);color:#fff}.s-rejected{background:var(--bad);color:#fff}.s-pending_review{background:#dbe7f5;color:#173c66}
+.s-download_incomplete{background:#fde2c4;color:#7a3e00}.s-downloading,.s-discovered{background:#eee}
+.empty{color:var(--mute);padding:40px;text-align:center}
+/* detail */
+#detail{position:fixed;inset:0;background:rgba(20,20,18,.55);display:none;z-index:10}
+#detail.open{display:block}
+.panel{position:absolute;inset:16px;background:var(--bg);border-radius:12px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);overflow:hidden}
+.gal{overflow:auto;padding:16px;border-right:1px solid var(--line)}
+.form{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.top h2{font-size:17px;margin:0}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.th{background:#fff;border:2px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+.th.feat{border-color:var(--acc)}
+.th.off img{opacity:.3}
+.th img{width:100%;aspect-ratio:1/1;object-fit:contain;display:block;background:#eceae4;cursor:zoom-in}
+.th .nm{font-size:11px;padding:4px 6px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.th .ac{display:flex;gap:4px;padding:0 6px 6px;flex-wrap:wrap;align-items:center;font-size:12px}
+.th .ac button{padding:2px 6px;font-size:11.5px}
+.th .bad{aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;color:var(--bad);font-size:12px;background:#fbeeee}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mute)}
+label.f input,label.f textarea{padding:7px 8px;border:1px solid var(--line);border-radius:6px;color:var(--ink);background:#fff}
+label.f.ed input,label.f.ed textarea{border-color:var(--acc)}
+textarea{min-height:90px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src{font-size:12px;color:var(--mute);background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;word-break:break-all}
+.src b{color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;position:sticky;bottom:0;background:var(--bg);padding-top:8px}
+.note{font-size:12px;color:var(--mute)}
+#lb{position:fixed;inset:0;background:#111;display:none;z-index:20;color:#fff}
+#lb.open{display:block}
+#lb .stage{position:absolute;inset:0 0 44px 0;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#lb img{max-width:100%;max-height:100%;transform-origin:center;cursor:zoom-in;user-select:none}
+#lb .bar{position:absolute;left:0;right:0;bottom:0;height:44px;display:flex;gap:10px;align-items:center;padding:0 12px;background:#000;font-size:13px}
+#lb .bar button{background:#222;color:#fff;border-color:#444}
+#lb .bar .sp{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:8px;z-index:30;display:none}
+@media (max-width:820px){header{padding:10px;gap:8px}header h1{width:100%}header select,header input[type=search]{flex:1 1 140px;min-width:0;max-width:100%}.counts{width:100%;margin-left:0}main{padding:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.panel{inset:0;border-radius:0;grid-template-columns:1fr;overflow:auto}.gal,.form{overflow:visible}.row2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Product review</h1>
+  <select id="fStatus"><option value="">All statuses</option></select>
+  <select id="fMatch"><option value="">All match classes</option></select>
+  <select id="fSupplier"><option value="">All suppliers</option></select>
+  <select id="fRun"><option value="">All runs</option></select>
+  <select id="fSort"><option value="score">Best match</option><option value="new">Newest</option><option value="old">Oldest</option></select>
+  <input type="search" id="fQ" placeholder="Search title, reference…">
+  <a id="exp" href="/api/export?format=csv"><button>Export CSV</button></a>
+  <span class="counts" id="counts"></span>
+</header>
+<main><div class="grid" id="grid"></div><div class="empty" id="empty" hidden>No products for these filters.</div></main>
+
+<div id="detail"><div class="panel">
+  <div class="gal">
+    <div class="top"><h2 id="dTitle"></h2><div class="tags" id="dTags"></div></div>
+    <div class="note" id="dPhotoNote"></div>
+    <div class="thumbs" id="thumbs"></div>
+  </div>
+  <div class="form">
+    <div class="top"><span class="note" id="dId"></span><button id="close">Close ✕</button></div>
+    <div class="src" id="dSrc"></div>
+    <label class="f" data-k="title">Title<input></label>
+    <div class="row2"><label class="f" data-k="brand">Brand<input></label><label class="f" data-k="category">Category<input></label></div>
+    <div class="row2"><label class="f" data-k="product_type">Product type<input></label><label class="f" data-k="model">Model<input></label></div>
+    <div class="row2"><label class="f" data-k="sku">Reference / SKU<input></label><label class="f" data-k="price">Price<input></label></div>
+    <div class="row2"><label class="f" data-k="color">Color<input></label><label class="f" data-k="material">Material<input></label></div>
+    <label class="f" data-k="dimensions">Dimensions<input></label>
+    <label class="f" data-k="description">Description<textarea></textarea></label>
+    <label class="f" data-k="notes">Review notes<textarea style="min-height:50px"></textarea></label>
+    <div class="note">Empty fields were not found in the supplier listing. Edited fields have a green border; the supplier's original text is kept separately.</div>
+    <div class="actions">
+      <button id="save">Save edits</button>
+      <button class="primary" id="approve">Approve</button>
+      <button class="danger" id="reject">Reject</button>
+      <button id="pending">Back to pending</button>
+      <button id="retry" hidden>Retry failed photos</button>
+    </div>
+  </div>
+</div></div>
+
+<div id="lb"><div class="stage" id="lbStage"><img id="lbImg" alt=""></div>
+  <div class="bar"><button id="lbPrev">←</button><button id="lbNext">→</button><button id="lbZoom">Zoom 1×</button>
+  <span class="sp" id="lbName"></span><a id="lbOpen" target="_blank"><button>Original</button></a><button id="lbClose">✕</button></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATUS = ["discovered","downloading","download_incomplete","pending_review","approved","rejected"];
+const MATCH = ["confirmed","potential","uncertain","not_evaluated","no_match","excluded"];
+let products = [], cur = null, lbList = [], lbIdx = 0, zoom = 1;
+
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200)}
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
+  const j = await r.json(); if(!r.ok) throw new Error(j.error || r.status); return j;
+}
+const label = s => String(s||"").replace(/_/g," ");
+function fillSelect(sel, vals, fmt){ for(const v of vals){ const o=document.createElement("option"); o.value=v.value??v; o.textContent=fmt?fmt(v):label(v); sel.appendChild(o);} }
+
+async function loadSummary(){
+  const s = await api("/api/summary");
+  const n = Object.fromEntries(s.status.map(r=>[r.status,r.n]));
+  $("#counts").textContent = STATUS.filter(k=>n[k]).map(k=>`${label(k)}: ${n[k]}`).join(" · ");
+  if(!$("#fSupplier").dataset.done){
+    fillSelect($("#fStatus"), STATUS); fillSelect($("#fMatch"), MATCH); fillSelect($("#fSupplier"), s.suppliers);
+    fillSelect($("#fRun"), s.runs.map(r=>({value:r.id, r})), v=>`Run ${v.r.id} · ${v.r.kind}${v.r.name?" "+v.r.name:""} · ${v.r.status}`);
+    $("#fSupplier").dataset.done=1;
+  }
+}
+async function load(){
+  const p = new URLSearchParams();
+  for(const [k,id] of [["status","#fStatus"],["match_class","#fMatch"],["supplier","#fSupplier"],["run","#fRun"],["sort","#fSort"],["q","#fQ"]]) if($(id).value) p.set(k,$(id).value);
+  $("#exp").href = "/api/export?format=csv" + ($("#fStatus").value ? "&status="+$("#fStatus").value : "");
+  products = await api("/api/products?"+p);
+  $("#empty").hidden = products.length>0;
+  $("#grid").innerHTML = products.map(x=>`
+    <div class="card" data-id="${x.id}">
+      <div class="ph" style="${x.thumb?`background-image:url(/media/${x.thumb})`:""}"></div>
+      <div class="bd">
+        <div class="t" title="${esc(x.values.title)}">${esc(x.values.title||"(untitled)")}</div>
+        <div class="m">${esc(x.values.brand||"brand not found")} · ${esc(x.values.category||"")}</div>
+        <div class="m">${esc(x.supplier)} · ref ${esc(x.values.sku||"—")} · ${x.image_ok}/${x.image_total} photos</div>
+        <div class="tags"><span class="tag c-${x.match_class}">${label(x.match_class)}</span><span class="tag s-${x.status}">${label(x.status)}</span>
+        ${x.image_score!=null?`<span class="tag">img ${(+x.image_score).toFixed(2)}</span>`:""}${x.text_score!=null&&x.text_class?`<span class="tag">text ${Math.round(x.text_score*100)}%</span>`:""}</div>
+      </div></div>`).join("");
+  loadSummary();
+}
+$("#grid").addEventListener("click", e=>{const c=e.target.closest(".card"); if(c) openDetail(+c.dataset.id)});
+for(const id of ["#fStatus","#fMatch","#fSupplier","#fRun","#fSort"]) $(id).addEventListener("change", load);
+let qT; $("#fQ").addEventListener("input", ()=>{clearTimeout(qT); qT=setTimeout(load,250)});
+
+async function openDetail(id){ cur = await api("/api/products/"+id); render(); $("#detail").classList.add("open"); }
+function render(){
+  const p = cur;
+  $("#dTitle").textContent = p.values.title || "(untitled)";
+  $("#dTags").innerHTML = `<span class="tag c-${p.match_class}">${label(p.match_class)}</span><span class="tag s-${p.status}">${label(p.status)}</span>`;
+  $("#dId").textContent = `#${p.id} · ${p.supplier} · supplier id ${p.ext_id}`;
+  const md = p.match_detail||{};
+  $("#dSrc").innerHTML = `<b>Source:</b> <a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">${esc(p.url)}</a><br>
+    <b>Supplier title:</b> ${esc(p.source.title)}<br><b>Supplier category:</b> ${esc(p.category_name)}<br>
+    <b>Match:</b> ${label(p.match_class)} — text ${p.text_class?label(p.text_class):"n/a"}${md.matched&&md.matched.length?" (matched: "+esc(md.matched.join(", "))+")":""}${md.missing&&md.missing.length?" (missing: "+esc(md.missing.join(", "))+")":""};
+    image ${p.image_class?label(p.image_class)+" "+(+p.image_score).toFixed(3):"n/a"}${md.error?"<br><b>Note:</b> "+esc(md.error):""}${md.photo_count_mismatch?"<br><b>Warning:</b> "+esc(md.photo_count_mismatch):""}
+    <br><b>Folder:</b> ${esc(p.dir||"")}`;
+  for(const l of document.querySelectorAll("label.f")){
+    const k=l.dataset.k, inp=l.querySelector("input,textarea");
+    inp.value = p.values[k] ?? ""; l.classList.toggle("ed", p.edited.includes(k));
+  }
+  const imgs = p.images.filter(i=>i.status!=="duplicate");
+  const dup = p.images.length - imgs.length;
+  $("#dPhotoNote").textContent = `${p.image_ok} of ${p.image_total} original photos downloaded · ${p.selected_count} selected for the product`
+     + (dup?` · ${dup} identical duplicate(s) stored once`:"") + (p.videos?` · ${p.videos} video(s) not downloaded`:"") + (p.image_failed?` · ${p.image_failed} FAILED`:"");
+  $("#retry").hidden = !p.image_failed;
+  lbList = imgs.filter(i=>i.status==="ok");
+  $("#thumbs").innerHTML = imgs.map(i=>{
+    if(i.status!=="ok") return `<div class="th"><div class="bad">${esc(label(i.status))}<br>${esc(i.error||"")}</div><div class="nm">${esc(i.orig_name||i.url)}</div></div>`;
+    return `<div class="th ${i.featured?"feat":""} ${i.selected?"":"off"}" data-img="${i.id}">
+      <img loading="lazy" src="/media/${i.id}" alt="">
+      <div class="nm" title="${esc(i.file)}\n${esc(i.url)}">${esc(i.file)}</div>
+      <div class="ac"><label><input type="checkbox" data-act="sel" ${i.selected?"checked":""}> use</label>
+        <button data-act="feat" ${i.featured?"disabled":""}>${i.featured?"★ featured":"☆ feature"}</button>
+        ${i.width?`<span class="note">${i.width}×${i.height}</span>`:""}${i.near_duplicate_of?`<span class="note" title="looks almost identical to another photo">≈dup</span>`:""}
+        ${i.similarity!=null?`<span class="note" title="similarity to the closest reference photo">sim ${(+i.similarity).toFixed(2)}</span>`:""}</div></div>`;
+  }).join("");
+}
+$("#thumbs").addEventListener("click", async e=>{
+  const th = e.target.closest(".th"); if(!th||!th.dataset.img) return;
+  const id = +th.dataset.img, act = e.target.dataset.act;
+  if(e.target.tagName==="IMG"){ openLb(lbList.findIndex(i=>i.id===id)); return; }
+  try{
+    if(act==="sel"){ cur = await api("/api/images/"+id, {selected:e.target.checked}); render(); }
+    if(act==="feat"){ cur = await api("/api/images/"+id, {featured:true}); render(); toast("Featured photo set"); }
+  }catch(err){ toast(err.message); render(); }
+});
+function values(){ const v={}; for(const l of document.querySelectorAll("label.f")) v[l.dataset.k]=l.querySelector("input,textarea").value; return v; }
+async function save(status){
+  try{ cur = await api("/api/products/"+cur.id, {values:values(), ...(status?{status}:{})}); render(); load(); toast(status?`Saved · ${label(status)}`:"Saved"); }
+  catch(err){ toast(err.message); }
+}
+$("#save").onclick = ()=>save();
+$("#approve").onclick = ()=>save("approved");
+$("#reject").onclick = ()=>save("rejected");
+$("#pending").onclick = ()=>save("pending_review");
+$("#retry").onclick = async ()=>{ toast("Retrying…"); try{ cur = await api(`/api/products/${cur.id}/retry`, {}); render(); load(); }catch(err){ toast(err.message); } };
+$("#close").onclick = ()=>$("#detail").classList.remove("open");
+
+function openLb(i){ if(i<0) return; lbIdx=i; zoom=1; showLb(); $("#lb").classList.add("open"); }
+function showLb(){ const im=lbList[lbIdx]; $("#lbImg").src="/media/"+im.id; $("#lbImg").style.transform=`scale(${zoom})`;
+  $("#lbName").textContent=`${lbIdx+1}/${lbList.length} · ${im.file} · ${im.width||"?"}×${im.height||"?"} · ${Math.round((im.bytes||0)/1024)} KB`;
+  $("#lbOpen").href=im.url; $("#lbZoom").textContent=`Zoom ${zoom}×`; }
+function step(d){ lbIdx=(lbIdx+d+lbList.length)%lbList.length; zoom=1; showLb(); }
+$("#lbPrev").onclick=()=>step(-1); $("#lbNext").onclick=()=>step(1);
+$("#lbZoom").onclick=$("#lbImg").onclick=()=>{ zoom = zoom>=4?1:zoom*2; showLb(); };
+$("#lbStage").addEventListener("wheel", e=>{ e.preventDefault(); zoom=Math.min(6,Math.max(1,zoom*(e.deltaY<0?1.2:1/1.2))); zoom=Math.round(zoom*10)/10; showLb(); }, {passive:false});
+$("#lbStage").addEventListener("mousemove", e=>{ if(zoom>1){ const r=e.currentTarget.getBoundingClientRect(); $("#lbImg").style.transformOrigin=`${(e.clientX-r.left)/r.width*100}% ${(e.clientY-r.top)/r.height*100}%`; }});
+$("#lbClose").onclick=()=>$("#lb").classList.remove("open");
+document.addEventListener("keydown", e=>{
+  if($("#lb").classList.contains("open")){ if(e.key==="Escape") $("#lb").classList.remove("open"); if(e.key==="ArrowRight") step(1); if(e.key==="ArrowLeft") step(-1); return; }
+  if($("#detail").classList.contains("open") && e.key==="Escape" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) $("#detail").classList.remove("open");
+});
+load();
+</script>
+</body>
+</html>
