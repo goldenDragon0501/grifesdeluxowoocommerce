@@ -5,6 +5,18 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-11 — draft-product importer for supplier bag selections (`sheet-to-plan.py`, `import-plan.py`)
+- `devtools/catalog/sheet-to-plan.py` builds an import plan either from the client's filled sheet (only rows with
+  Vender = Sim and Original/autorizado = Sim; held/error rows listed, BR prices like `2.490,00` / `R$ 3.100` parsed)
+  or, with `-`, as draft shells for wp-admin: `[COMPLETAR]` title, photos (first 6, re-encoded ≤1600 px, metadata
+  stripped), SKU, Bolsas → YSL, weight 1 kg, supplier bag size; prices, stock and box size left for the client.
+- `devtools/catalog/import-plan.py` creates the plan as WooCommerce **drafts** via REST (local or live, same code):
+  create-only, existing SKUs skipped, categories must exist, photos removed again if a product fails, JSON report
+  for rollback; live needs `--apply --approved-by` and a successful local run of the identical plan.
+  `--rollback <report>` deletes only items still in draft.
+- Local test (30 Saint Laurent shells): 30 created / 0 failed, re-run 30 skipped, 0 visible in the shop, publish of a
+  completed draft OK, rollback OK. Live procedure + rollback in `docs/DEPLOYMENT.md` (not uploaded; needs approval).
+
 ### Added 2026-12-10 — PT-BR fill-in sheet for supplier bag selections (`devtools/catalog/fill-sheet.py`)
 - Builds a local .xlsx for the client from a selection JSON (e.g. `products_30.json`, 30 Saint Laurent bags):
   thumbnail, proposed SKU (`BO-YS-001`…), supplier title and bag size pre-filled; gold columns left for the client:

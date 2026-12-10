@@ -285,6 +285,34 @@ an EnvioEcom shipping quote (do not place an order), prices formatted `R$ 2.590,
 3. Settings → General → restore the tagline written down in step 3 (if desired).
 No product, price, order, payment, shipping or webhook data is touched by this release.
 
+## Catalog data upload — Saint Laurent bags as DRAFTS (client request 2026-12-10) — NOT UPLOADED, NEEDS APPROVAL
+
+Content only (no code, no settings). Creates 30 draft products (SKU `BO-YS-001`…`030`) in Bolsas → YSL with 4–6
+photos each, alt text, weight 1 kg and the supplier's bag size. Title starts with `[COMPLETAR]`; prices, stock and
+box size are empty. Drafts are invisible in the store; the client completes and publishes each one in wp-admin
+(Produtos → Rascunhos). Existing products, categories, prices, stock, payment and shipping are never touched
+(the importer only creates; any SKU that already exists is skipped).
+
+Tested locally 2026-12-11: 30 created / 0 failed; re-run 0 created / 30 skipped; all 30 draft, empty slug, YSL
+category, 0 visible in the YSL listing; one draft completed and published → slug from the final title, purchasable,
+listed; rollback deletes only items still in draft (a published one is kept).
+
+**Prerequisites:** owner's written approval · fresh full Hostinger backup · `snapshot.ps1 -Label before-ysl-drafts`
+· a write-enabled application password in `C:\devstack\secrets\live-wp-write.txt` (user + password, two lines;
+can be revoked in wp-admin → Users → Profile right after) · the identical plan applied to local first (enforced).
+
+**Procedure**
+1. `python -I devtools/catalog/sheet-to-plan.py - <products_30.json> <plan-dir> --brand "Saint Laurent" --subcategory-name YSL --sku-prefix BO-YS`
+2. `python -I devtools/catalog/import-plan.py <plan-dir> --site local --apply` (then local rollback, see below)
+3. `python -I devtools/catalog/import-plan.py <plan-dir> --site live` (dry run: 30 "would create", 0 skipped)
+4. `python -I devtools/catalog/import-plan.py <plan-dir> --site live --apply --approved-by "<owner, date>"`
+5. `snapshot.ps1 -Label after-ysl-drafts -Compare <before>`: expect only 30 new drafts (+ media), everything else equal.
+6. Revoke the write application password.
+
+**Rollback:** `python -I devtools/catalog/import-plan.py <plan-dir> --site live --rollback <plan-dir>/import-live-<ts>.json --apply`
+deletes exactly the products and photos listed in the report, but only those still in draft (anything the client
+already published is left alone and listed). Full fallback: restore the Hostinger backup.
+
 ## Deployment record
 
 | Date | Release tag | Approved by | Manual steps done | Backup file | Result / rollback used |
