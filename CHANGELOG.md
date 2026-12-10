@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### DEPLOYED — grifes-core 1.3.3 + grifes-luxe 1.6.0 "Royal Emerald" (uploaded by the owner; verified 2026-12-10)
+- Production verified read-only, no order: versions active; 77 settings / gateways / zones / checkout pages unchanged;
+  the 162 baseline products untouched (catalog now 194 with the client's own 24 handbags + 8 variations).
+- Live suites: public audit OK, site audit 17 pages x 9 widths clean (max CLS 0.01), mobile flow 2/2, UI 10/10,
+  links 70/0 broken, phone LCP 2.2-3.8 s. Details in `docs/DEPLOYMENT.md`.
+
 ### Fixed 2026-12-07 — catalog review app login (`/catalogo-revisao/`, local-only tool behind the tunnel)
 - Diagnosis: both accounts (flavia/cliente, admin/admin) exist and the stored logins verify against their bcrypt
   hashes; a public POST with them succeeded. The failures came from how the login was reached/typed:

@@ -102,7 +102,16 @@ choice of direction and the client's approval.** Supersedes 1.4.0 as Package B o
 chosen direction as the default of `grifes_luxe_design_direction` in `inc/design.php`, rebuild the zip from a tag,
 repeat the Package B checks. Rollback: re-upload `grifes-luxe-1.3.3.zip` (Package A theme). Package A is unaffected.
 
-### FINAL RELEASE — grifes-core 1.3.3 + grifes-luxe 1.6.0 "Royal Emerald" (owner-approved 2026-12-04) — READY, NOT UPLOADED
+### FINAL RELEASE — grifes-core 1.3.3 + grifes-luxe 1.6.0 "Royal Emerald" (owner-approved 2026-12-04) — **DEPLOYED** (uploaded by the owner via wp-admin; verified 2026-12-10)
+
+**Post-deployment verification 2026-12-10 (read-only, no order):** snapshot `snapshot-20261210-111411-after-royal`:
+grifes-core 1.3.3 + grifes-luxe 1.6.0 active; 77 settings, gateways, shipping zones and cart/checkout pages unchanged.
+Catalog 194 items: the 162 baseline items untouched + 24 handbags (+8 variations) published by the client in wp-admin
+on 2026-12-06/07 (not part of this release). `live/audit` OK (6 EnvioEcom rates for 01310-100, 4 Mercado Pago methods,
+no boleto); site-audit 17 pages x 9 widths: 0 overflow / broken / distorted / JS errors / blocking layers, max CLS 0.01
+(privacy 404 = draft awaiting client approval); mobile flow 2/2 (CEP autofill, 6 rates, total 2412.33); UI 10/10;
+links 70 / 0 broken; perf (phone, live) FCP 2.0-2.3 s, LCP home 2.2 / category 3.0 / product 3.8 s.
+The 1.3.2 rollback zips remain the rollback path; they now differ from the live files, as expected.
 
 Tag `release-20261204-royal` (theme from commit 3eabca3; core = `release-20261204-A`). Production today: core 1.3.2 +
 luxe 1.3.2 (Package A was never uploaded, so this release includes it).
