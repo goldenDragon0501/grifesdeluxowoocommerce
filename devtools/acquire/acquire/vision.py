@@ -25,7 +25,7 @@ class Vision:
         self.ctx = ctx
         self.th = ctx.cfg.get("vision", {"confirmed": 0.80, "potential": 0.72, "uncertain": 0.65})
         self._loaded = False
-        self.refs = []  # [(path, (clip, dino))]
+        self.refs = []  # [(ref_id, path, (clip, dino))]
 
     def _load(self):
         if self._loaded:
@@ -64,14 +64,36 @@ class Vision:
         with open(path, "rb") as f:
             return self.embed_bytes(f.read())
 
-    def set_references(self, paths):
-        self.refs = [(p, self.embed_file(p)) for p in paths]
+    def set_references(self, items):
+        """items: [(ref_id, [image paths])] - a video reference contributes all its frames."""
+        self.refs = [(rid, p, self.embed_file(p)) for rid, paths in items for p in paths]
         if self.refs:
-            self.ctx.log(f"{len(self.refs)} reference image(s) embedded")
+            self.ctx.log(f"{len(items)} reference item(s), {len(self.refs)} reference image(s) embedded")
+
+    def scores(self, emb):
+        """-> {ref_id: best similarity over that reference's images}"""
+        out = {}
+        for rid, _, e in self.refs:
+            s = similarity(emb, e)
+            if s > out.get(rid, -1):
+                out[rid] = s
+        return out
 
     def best(self, emb):
-        """-> (score, reference path) of the closest reference image."""
-        if not self.refs:
+        """-> (score, ref_id) of the closest reference item."""
+        sc = self.scores(emb)
+        if not sc:
             return None, None
-        scores = [(similarity(emb, e), p) for p, e in self.refs]
-        return max(scores)
+        rid = max(sc, key=sc.get)
+        return sc[rid], rid
+
+    def embed_url(self, url, fetch):
+        """Cover embeddings are cached by URL so later searches with new references need no new request."""
+        row = self.ctx.db.one("SELECT e.clip, e.dino FROM cover_cache c JOIN embeddings e ON e.key=c.key WHERE c.url=?",
+                              (url,))
+        if row:
+            return np.frombuffer(row["clip"], dtype=np.float32), np.frombuffer(row["dino"], dtype=np.float32)
+        data = fetch()
+        emb = self.embed_bytes(data)
+        self.ctx.db.x("INSERT OR REPLACE INTO cover_cache(url,key) VALUES(?,?)", (url, hashlib.sha256(data).hexdigest()))
+        return emb

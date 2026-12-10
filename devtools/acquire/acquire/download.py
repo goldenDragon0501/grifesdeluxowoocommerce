@@ -7,7 +7,7 @@ Layout: <library>/<supplier>/<brand>/<category>/<ext id>-<title>/
           download-report.json            per-image status, sha256, size, errors
 Interrupted downloads resume: finished files are verified by sha256 and skipped, partial '.part' files are redone.
 """
-import hashlib, json, mimetypes, os, re, threading, time
+import hashlib, json, mimetypes, os, re, shutil, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
@@ -145,6 +145,8 @@ class Downloader:
         if todo:
             with ThreadPoolExecutor(self.workers) as pool:
                 list(pool.map(lambda i: self._one(adapter, pdir, i), todo))
+        if not self.stop.is_set():
+            self.video_frames(adapter, pid, pdir)
         self.mark_near_duplicates(pid)
         c = self.db.refresh_counts(pid)
         p = self.ctx.db.product(pid)
@@ -155,6 +157,55 @@ class Downloader:
         self.write_reports(pid)
         if c["failed"]:
             self.ctx.log(f"product #{pid}: {c['failed']} of {c['total']} photo(s) failed to download", "warn", pid)
+
+    def video_frames(self, adapter, pid, pdir):
+        """Download each product video (original file kept in videos/) and add frames extracted from it to the
+        gallery as kind 'video_frame': the sharpest one selected, the others available to choose as featured image."""
+        p = self.db.product(pid)
+        vids = p["videos"] or []
+        if not vids:
+            return
+        from .video import extract_frames
+        vdir = os.path.join(pdir, "videos")
+        os.makedirs(vdir, exist_ok=True)
+        for n, v in enumerate(vids, 1):
+            url = v.get("url") or ""
+            done = self.db.q("SELECT id, path FROM images WHERE product_id=? AND kind='video_frame' AND url LIKE ? "
+                             "AND status='ok'", (pid, url + "#frame%"))
+            if done and all(d["path"] and os.path.isfile(d["path"]) for d in done):
+                continue
+            raw = v.get("orig_name") or os.path.basename(urlsplit(url).path if "://" in url else url) or f"video{n}.mp4"
+            name = safe_name(raw, 70, f"video{n}.mp4")
+            vpath = os.path.join(vdir, f"V{n:02d}_{name}")
+            try:
+                if not os.path.isfile(vpath):
+                    part = vpath + ".part"
+                    adapter.download(ImageRef(url, name, "video", referer=v.get("referer")), part)
+                    os.replace(part, vpath)
+                r = extract_frames(vpath, os.path.join(vdir, f"V{n:02d}_frames"), "frame", cfg=self.ctx.cfg)
+                stem = os.path.splitext(name)[0]
+                for i, f in enumerate(r["frames"], 1):
+                    sec = os.path.splitext(f)[0].rsplit("_", 1)[-1]
+                    dest = os.path.join(pdir, "images", f"V{n:02d}_{stem}_frame{i}_{sec}.jpg")
+                    shutil.copyfile(f, dest)
+                    with open(dest, "rb") as fh:
+                        data = fh.read()
+                    self.db.x("""INSERT INTO images(product_id,position,url,referer,orig_name,kind,width,height,path,
+                                 sha256,bytes,status,selected) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                                 ON CONFLICT(product_id,url) DO UPDATE SET path=excluded.path, sha256=excluded.sha256,
+                                 bytes=excluded.bytes, status='ok', error=NULL""",
+                              (pid, 1000 + n * 10 + i, f"{url}#frame{i}", v.get("referer"),
+                               f"{name} - frame at {sec}", "video_frame", r["width"], r["height"], dest,
+                               hashlib.sha256(data).hexdigest(), len(data), "ok", 1 if f == r["thumb"] else 0))
+                shutil.rmtree(os.path.join(vdir, f"V{n:02d}_frames"), ignore_errors=True)
+            except Blocked as e:
+                self.blocked = str(e)
+                self.stop.set()
+                return
+            except Exception as e:
+                self.ctx.log(f"product #{pid}: video {name}: {type(e).__name__}: {e}", "warn", pid)
+                if os.path.exists(vpath + ".part"):
+                    os.remove(vpath + ".part")
 
     def mark_near_duplicates(self, pid, max_bits=2):
         imgs = [i for i in self.db.images(pid) if i["status"] == "ok" and i["dhash"]]
@@ -184,6 +235,8 @@ class Downloader:
                                "title": m["title"]} for m in self.db.q(
                 "SELECT id, ext_id, url, title FROM products WHERE merged_into=? ORDER BY id", (pid,))],
             "video_urls": [v.get("url") for v in p["videos"]],
+            "video_files": sorted(os.listdir(os.path.join(p["dir"], "videos")))
+            if os.path.isdir(os.path.join(p["dir"], "videos")) else [],
             "written": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
         report = {

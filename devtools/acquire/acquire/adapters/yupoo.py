@@ -121,6 +121,10 @@ class YupooAdapter(SupplierAdapter):
             url = self._page_url(category, n)
             text = self._get(url, referer=f"{self.base}/photos/{self.owner}/categories")
             total = page_total(text)
+            if n == start_page and category.name.startswith("category "):  # hidden category: name from the page
+                tm = re.search(r"<title>([^<|]+)", text)
+                if tm and tm.group(1).strip():
+                    category.name = html.unescape(tm.group(1)).strip()
             listings = self.parse_listings(text, category.name, url)
             yield Page(n, total, listings, url)
             if n >= total or not listings:

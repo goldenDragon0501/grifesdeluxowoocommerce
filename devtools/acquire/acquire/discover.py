@@ -31,11 +31,11 @@ class Discovery:
     def save_stats(self, status=None, error=None):
         self.db.set_run(self.run_id, status=status, stats=self.stats, error=error)
 
-    def image_eval(self, data_fn):
+    def image_eval(self, data_fn, url=None):
         if not self.crit.has_images:
             return None, None, None
         try:
-            emb = self.vision.embed_bytes(data_fn())
+            emb = self.vision.embed_url(url, data_fn) if url else self.vision.embed_bytes(data_fn())
         except Blocked:
             raise
         except Exception as e:
@@ -101,7 +101,8 @@ class Discovery:
         i_cls, i_score, i_ref = (None, None, None)
         if self.crit.has_images:
             if lst.cover_url:
-                i_cls, i_score, i_ref = self.image_eval(lambda: adapter.fetch_bytes(lst.cover_url, lst.cover_referer))
+                i_cls, i_score, i_ref = self.image_eval(lambda: adapter.fetch_bytes(lst.cover_url, lst.cover_referer),
+                                                        lst.cover_url if "://" in lst.cover_url else None)
             else:
                 i_cls = "not_evaluated"
         cls = combine(t_cls, i_cls)
@@ -187,8 +188,12 @@ class Discovery:
         suppliers = self.opts.get("suppliers") or self.ctx.supplier_keys()
         max_pages = self.opts.get("max_pages")
         if self.crit.has_images:
+            from .references import prepare
+            items = prepare(self.ctx, self.crit.reference_images)
+            for rid, _ in items:
+                self.db.x("INSERT OR IGNORE INTO run_refs(run_id, ref_id) VALUES(?,?)", (self.run_id, rid))
             self.vision = self.ctx.vision()
-            self.vision.set_references(self.crit.reference_images)
+            self.vision.set_references(items)
         for s in suppliers:
             self.plan(s)
         for row in self.db.q("SELECT * FROM crawl WHERE run_id=? AND done=0 ORDER BY rowid", (self.run_id,)):
@@ -246,22 +251,30 @@ class Discovery:
         for r in self.db.q("SELECT product_id FROM run_products WHERE run_id=?", (self.run_id,)):
             pid = r["product_id"]
             p = self.db.product(pid)
-            best, best_img = None, None
+            best, best_img, best_ref, per_ref = None, None, None, {}
             for im in self.db.images(pid):
                 if im["status"] != "ok" or not im["path"]:
                     continue
                 try:
-                    s, _ = self.vision.best(self.vision.embed_file(im["path"]))
+                    sc = self.vision.scores(self.vision.embed_file(im["path"]))
                 except Exception:
                     continue
+                rid = max(sc, key=sc.get)
+                s = sc[rid]
                 self.db.x("UPDATE images SET similarity=? WHERE id=?", (round(s, 4), im["id"]))
+                for r, v in sc.items():
+                    if v > per_ref.get(r, (-1, None))[0]:
+                        per_ref[r] = (v, im["id"])
                 if best is None or s > best:
-                    best, best_img = s, im["id"]
+                    best, best_img, best_ref = s, im["id"], rid
             if best is None:
                 continue
+            for r, (v, iid) in per_ref.items():
+                self.db.x("INSERT OR REPLACE INTO ref_scores(run_id,product_id,ref_id,score,image_id) VALUES(?,?,?,?,?)",
+                          (self.run_id, pid, r, round(v, 4), iid))
             i_cls = image_class(best, self.vision.th)
             cls = combine(p["text_class"], i_cls)
-            det = dict(p["match_detail"], stage="photos", best_photo=best_img)
+            det = dict(p["match_detail"], stage="photos", best_photo=best_img, closest_reference=best_ref)
             self.db.x("UPDATE products SET image_score=?, image_class=?, match_class=?, match_detail=? WHERE id=?",
                       (round(best, 4), i_cls, cls, json.dumps(det, ensure_ascii=False), pid))
             self.db.x("UPDATE run_products SET match_class=? WHERE run_id=? AND product_id=?", (cls, self.run_id, pid))

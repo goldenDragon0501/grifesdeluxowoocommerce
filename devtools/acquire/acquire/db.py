@@ -33,6 +33,13 @@ CREATE TABLE IF NOT EXISTS images(
   UNIQUE(product_id, url));
 CREATE INDEX IF NOT EXISTS images_sha ON images(sha256);
 CREATE TABLE IF NOT EXISTS embeddings(key TEXT PRIMARY KEY, clip BLOB, dino BLOB);
+CREATE TABLE IF NOT EXISTS refs(id INTEGER PRIMARY KEY, sha256 TEXT UNIQUE, source TEXT, name TEXT, kind TEXT,
+  thumb TEXT, width INTEGER, height INTEGER, duration REAL);
+CREATE TABLE IF NOT EXISTS ref_images(id INTEGER PRIMARY KEY, ref_id INTEGER, path TEXT UNIQUE);
+CREATE TABLE IF NOT EXISTS run_refs(run_id INTEGER, ref_id INTEGER, PRIMARY KEY(run_id, ref_id));
+CREATE TABLE IF NOT EXISTS ref_scores(run_id INTEGER, product_id INTEGER, ref_id INTEGER, score REAL, image_id INTEGER,
+  PRIMARY KEY(run_id, product_id, ref_id));
+CREATE TABLE IF NOT EXISTS cover_cache(url TEXT PRIMARY KEY, key TEXT);
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, ts REAL, run_id INTEGER, product_id INTEGER,
   level TEXT, msg TEXT);
 """
@@ -53,7 +60,8 @@ class Database:
     def _migrate(self):
         cols = lambda t: {r[1] for r in self.conn.execute(f"PRAGMA table_info({t})")}
         for table, col, decl in (("products", "merged_into", "INTEGER"), ("products", "pre_merge_status", "TEXT"),
-                                 ("images", "source_product_id", "INTEGER")):
+                                 ("images", "source_product_id", "INTEGER"), ("images", "role", "TEXT"),
+                                 ("images", "sort", "INTEGER")):
             if col not in cols(table):
                 self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
 

@@ -1,0 +1,17 @@
+{
+  "name": "whatsapp-2026-12-10",
+  "monitor": false,
+  "criteria": {
+    "reference_images": [
+      "C:\\devstack\\product-library\\_reference-input\\whatsapp-2026-12-10"
+    ]
+  },
+  "options": {
+    "suppliers": [
+      "ivy"
+    ],
+    "categories": [
+      "62774"
+    ]
+  }
+}

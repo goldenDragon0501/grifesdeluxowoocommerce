@@ -147,6 +147,7 @@ def combine(text_cls, img_cls):
 
 
 IMG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif", ".heic")
+REF_EXT = IMG_EXT + (".mp4", ".mov", ".m4v", ".webm")  # reference videos are matched through extracted frames
 
 
 def expand_images(paths):
@@ -154,7 +155,7 @@ def expand_images(paths):
     for p in paths:
         if os.path.isdir(p):
             for root, _, files in os.walk(p):
-                out += [os.path.join(root, f) for f in sorted(files) if f.lower().endswith(IMG_EXT)]
+                out += [os.path.join(root, f) for f in sorted(files) if f.lower().endswith(REF_EXT)]
         elif os.path.isfile(p):
             out.append(p)
         else:

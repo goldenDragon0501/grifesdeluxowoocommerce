@@ -10,6 +10,13 @@ EDITABLE = ("title", "brand", "category", "product_type", "model", "sku", "color
 REVIEW_STATUSES = ("pending_review", "approved", "rejected")
 
 from .merge import merge_products, merged_sources, split_product  # noqa: E402
+from . import store_export as SE  # noqa: E402
+
+STORE_KEYS = {"name", "brand", "main_category", "model", "color", "material", "regular_price", "sale_price",
+              "description", "weight_kg", "pkg_length", "pkg_width", "pkg_height", "stock_status", "stock_quantity",
+              "sku", "bag_width", "bag_height", "bag_depth", "strap_drop", "includes", "availability",
+              "facts_confirmed", "photos_checked", "variation_attribute", "variations"}
+VAR_KEYS = {"value", "image_id", "regular_price", "sale_price", "stock_status"}
 
 
 def product_view(db, p, with_images=False):
@@ -30,6 +37,15 @@ def product_view(db, p, with_images=False):
     out["edited"] = sorted(edits.keys())
     out["match_detail"] = p["match_detail"]
     out["videos"] = len(p["videos"] or [])
+    if with_images:
+        sc = SE.store_cfg(Handler.ctx)
+        st = SE.listing(db, p, sc)
+        ordered = SE.photos(db, p["id"])
+        out["store"] = st
+        out["store_issues"] = SE.validate(db, p, sc, st, ordered)
+        out["store_order"] = [i["id"] for i in ordered]
+        out["store_options"] = {"brands": list(sc["brands"]), "categories": list(sc["categories"]),
+                                "roles": SE.ROLES, "price_ranges": sc["price_ranges"]}
     out["merged_into"] = p.get("merged_into")
     out["merged_from"] = merged_sources(db, p["id"])
     imgs = db.images(p["id"])
@@ -43,7 +59,8 @@ def product_view(db, p, with_images=False):
     if with_images:
         out["images"] = [{k: i[k] for k in ("id", "position", "url", "orig_name", "status", "error", "width", "height",
                                              "bytes", "sha256", "selected", "featured", "duplicate_of",
-                                             "near_duplicate_of", "similarity", "source_product_id")} |
+                                             "near_duplicate_of", "similarity", "source_product_id", "kind",
+                                             "role", "sort")} |
                          {"file": os.path.basename(i["path"]) if i["path"] else None} for i in imgs]
     return out
 
@@ -135,6 +152,29 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send(404, {"error": "no file"})
                 with open(path, "rb") as f:
                     return self.send(200, f.read(), mimetypes.guess_type(path)[0] or "application/octet-stream")
+            if u.path == "/api/refruns":
+                return self.send(200, db.q(
+                    "SELECT r.id, r.name, r.kind, r.status, r.created, COUNT(rr.ref_id) refs FROM runs r "
+                    "JOIN run_refs rr ON rr.run_id=r.id GROUP BY r.id ORDER BY r.id DESC"))
+            if u.path == "/api/refs":
+                return self.send(200, self.refs_view(qs))
+            m = re.fullmatch(r"/refmedia/(\d+)", u.path)
+            if m:
+                ri = db.one("SELECT path FROM ref_images WHERE id=?", (int(m.group(1)),))
+                path = ri and ri["path"]
+                root = os.path.abspath(os.path.join(self.ctx.library, "_refs")) + os.sep
+                if not path or not os.path.isfile(path) or not os.path.abspath(path).startswith(root):
+                    return self.send(404, {"error": "no file"})
+                with open(path, "rb") as f:
+                    return self.send(200, f.read(), mimetypes.guess_type(path)[0] or "application/octet-stream")
+            m = re.fullmatch(r"/exports/([A-Za-z0-9_-]+)/products\.json", u.path)
+            if m:
+                path = os.path.join(self.ctx.library, "exports", m.group(1), "products.json")
+                if not os.path.isfile(path):
+                    return self.send(404, {"error": "no such export"})
+                with open(path, "rb") as f:
+                    return self.send(200, f.read(), "application/json; charset=utf-8",
+                                     {"Content-Disposition": f'attachment; filename="{m.group(1)}-products.json"'})
             if u.path == "/api/export":
                 return self.export(qs)
             return self.send(404, {"error": "not found"})
@@ -172,8 +212,9 @@ class Handler(BaseHTTPRequestHandler):
                 if st:
                     if st not in REVIEW_STATUSES:
                         return self.send(400, {"error": f"status must be one of {REVIEW_STATUSES}"})
-                    if st == "approved" and p["image_ok"] == 0:
-                        return self.send(400, {"error": "a product without downloaded photos cannot be approved"})
+                    if st == "approved" and not db.one("SELECT 1 FROM images WHERE product_id=? AND status='ok' "
+                                                       "AND selected=1", (pid,)):
+                        return self.send(400, {"error": "select at least one downloaded photo before approving"})
                     sets += ["status=?", "reviewed=?"]; args += [st, time.time()]
                 db.x(f"UPDATE products SET {','.join(sets)} WHERE id=?", (*args, pid))
                 self.ctx.log(f"review: product #{pid} saved" + (f", status -> {st}" if st else ""))
@@ -189,6 +230,27 @@ class Handler(BaseHTTPRequestHandler):
                     db.x("UPDATE images SET selected=? WHERE id=?", (1 if data["selected"] else 0, iid))
                     if not data["selected"]:
                         db.x("UPDATE images SET featured=0 WHERE id=?", (iid,))
+                if "role" in data:
+                    role = data["role"] or None
+                    if role and role not in SE.ROLES:
+                        return self.send(400, {"error": f"role must be one of {SE.ROLES}"})
+                    db.x("UPDATE images SET role=? WHERE id=?", (role, iid))
+                    if role == "front" and im["status"] == "ok":  # the front photo is the main image
+                        db.x("UPDATE images SET featured=0 WHERE product_id=?", (im["product_id"],))
+                        db.x("UPDATE images SET featured=1, selected=1 WHERE id=?", (iid,))
+                if data.get("move") in (-1, 1):
+                    order = [r["id"] for r in db.q(
+                        "SELECT id FROM images WHERE product_id=? ORDER BY featured DESC, COALESCE(sort, position), "
+                        "position, id", (im["product_id"],))]
+                    i = order.index(iid)
+                    j = i + int(data["move"])
+                    if 0 <= j < len(order):
+                        order[i], order[j] = order[j], order[i]
+                        for n, x in enumerate(order):
+                            db.x("UPDATE images SET sort=? WHERE id=?", (n * 10, x))
+                        if j == 0 or i == 0:  # moving into/out of first place changes the main image
+                            db.x("UPDATE images SET featured=0 WHERE product_id=?", (im["product_id"],))
+                            db.x("UPDATE images SET featured=1, selected=1 WHERE id=?", (order[0],))
                 if data.get("featured"):
                     if im["status"] != "ok":
                         return self.send(400, {"error": "only a downloaded photo can be featured"})
@@ -197,9 +259,74 @@ class Handler(BaseHTTPRequestHandler):
                 db.x("UPDATE products SET updated=? WHERE id=?", (time.time(), im["product_id"]))
                 self.write_info(im["product_id"])
                 return self.send(200, product_view(db, db.product(im["product_id"]), True))
+            if u.path == "/api/export/store":
+                path, doc = SE.export_approved(self.ctx)
+                name = os.path.basename(os.path.dirname(path))
+                return self.send(200, {"path": path, "download": f"/exports/{name}/products.json",
+                                       "count": doc["count"], "ready": doc["ready"],
+                                       "products": [{"library_id": x["library_id"], "name": x["name"], "sku": x["sku"],
+                                                     "ready": x["ready"],
+                                                     "errors": sum(i["level"] == "error" for i in x["issues"]),
+                                                     "warnings": sum(i["level"] == "warning" for i in x["issues"])}
+                                                    for x in doc["products"]]})
+            m = re.fullmatch(r"/api/products/(\d+)/store", u.path)
+            if m:
+                pid = int(m.group(1))
+                p = db.product(pid)
+                if not p:
+                    return self.send(404, {"error": "not found"})
+                if p["status"] == "merged":
+                    return self.send(400, {"error": f"combined into #{p['merged_into']}; edit that one"})
+                edits = dict(p["edits"] or {})
+                st = dict(edits.get("store") or {})
+                for k, v in (data.get("store") or {}).items():
+                    if k not in STORE_KEYS:
+                        continue
+                    if k == "variations":
+                        v = [{kk: vv for kk, vv in (x or {}).items() if kk in VAR_KEYS} for x in (v or [])][:30]
+                    elif k == "includes":
+                        v = [str(x).strip() for x in (v or []) if str(x).strip()][:10]
+                    elif k in ("facts_confirmed", "photos_checked"):
+                        v = bool(v)
+                    elif isinstance(v, str):
+                        v = v.strip()
+                    if v in ("", None, []) and k not in ("facts_confirmed", "photos_checked"):
+                        st.pop(k, None)
+                    else:
+                        st[k] = v
+                if st.get("sku"):
+                    sc = SE.store_cfg(self.ctx)
+                    if st["sku"] in SE.all_taken_skus(db, sc, pid):
+                        return self.send(400, {"error": f"SKU {st['sku']} is already used"})
+                edits["store"] = st
+                db.x("UPDATE products SET edits=?, updated=? WHERE id=?",
+                     (json.dumps(edits, ensure_ascii=False), time.time(), pid))
+                self.write_info(pid)
+                return self.send(200, product_view(db, db.product(pid), True))
+            m = re.fullmatch(r"/api/products/(\d+)/suggest", u.path)
+            if m:
+                p = db.product(int(m.group(1)))
+                sc = SE.store_cfg(self.ctx)
+                st = dict(SE.listing(db, p, sc), **{k: v for k, v in (data.get("store") or {}).items() if k in STORE_KEYS})
+                what = data.get("what")
+                if what == "name":
+                    return self.send(200, {"text": SE.suggest_name(st, p)})
+                if what == "description":
+                    return self.send(200, {"text": SE.draft_description(st)})
+                if what == "sku":
+                    return self.send(200, {"text": SE.propose_sku(db, p["id"], st, sc, SE.all_taken_skus(db, sc, p["id"]))})
+                return self.send(400, {"error": "what must be name, description or sku"})
             if u.path == "/api/merge":
                 main_id = merge_products(self.ctx, data.get("ids") or [], data.get("main"))
                 return self.send(200, product_view(db, db.product(main_id), True))
+            m = re.fullmatch(r"/api/refs/(\d+)", u.path)
+            if m:
+                rid = int(m.group(1))
+                ri = db.one("SELECT path FROM ref_images WHERE id=? AND ref_id=?", (int(data.get("thumb_image_id") or 0), rid))
+                if not ri:
+                    return self.send(400, {"error": "pick one of this reference's own frames"})
+                db.x("UPDATE refs SET thumb=? WHERE id=?", (ri["path"], rid))
+                return self.send(200, {"ok": True})
             m = re.fullmatch(r"/api/products/(\d+)/split", u.path)
             if m:
                 ids = split_product(self.ctx, int(m.group(1)))
@@ -217,6 +344,40 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             return self.send(500, {"error": f"{type(e).__name__}: {e}"})
 
+    def refs_view(self, qs):
+        db = self.ctx.db
+        run = qs.get("run")
+        if not run:
+            r = db.one("SELECT MAX(run_id) m FROM run_refs")
+            run = r and r["m"]
+        if not run:
+            return {"run": None, "refs": []}
+        run = int(run)
+        floor = float(qs.get("min") or self.ctx.cfg.get("vision", {}).get("uncertain", 0.65))
+        limit = int(qs.get("limit") or 40)
+        out = []
+        for ref in db.q("SELECT f.* FROM refs f JOIN run_refs rr ON rr.ref_id=f.id WHERE rr.run_id=? ORDER BY f.name",
+                        (run,)):
+            imgs = db.q("SELECT id, path FROM ref_images WHERE ref_id=? ORDER BY id", (ref["id"],))
+            thumb = next((i["id"] for i in imgs if i["path"] == ref["thumb"]), imgs[0]["id"] if imgs else None)
+            rows = db.q("""SELECT s.product_id, s.score, s.image_id FROM ref_scores s JOIN products p ON p.id=s.product_id
+                           WHERE s.run_id=? AND s.ref_id=? AND s.score>=? AND p.status<>'merged'
+                           ORDER BY s.score DESC LIMIT ?""", (run, ref["id"], floor, limit))
+            matches = []
+            for r in rows:
+                pv = product_view(db, db.product(r["product_id"]))
+                matches.append({"id": pv["id"], "title": pv["values"]["title"], "status": pv["status"],
+                                "match_class": pv["match_class"], "score": r["score"], "image": r["image_id"],
+                                "photos": pv["image_ok"], "brand": pv["values"]["brand"]})
+            out.append({"id": ref["id"], "name": ref["name"], "kind": ref["kind"], "thumb": thumb,
+                        "frames": [i["id"] for i in imgs] if ref["kind"] == "video" else [],
+                        "duration": ref["duration"], "best": matches[0]["score"] if matches else None,
+                        "matches": matches})
+        order = qs.get("order", "best")
+        if order == "best":
+            out.sort(key=lambda r: (r["best"] is None, -(r["best"] or 0)))
+        return {"run": run, "floor": floor, "refs": out}
+
     def write_info(self, pid):
         from .download import Downloader
         try:
@@ -226,6 +387,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def export(self, qs):
         db = self.ctx.db
+        if qs.get("format") != "csv":  # JSON export = store export: APPROVED products only
+            path, doc = SE.export_approved(self.ctx)
+            return self.send(200, doc, extra={"Content-Disposition": 'attachment; filename="products.json"'})
         where, args = ["1=1"], []
         if qs.get("status"):
             where.append("status=?"); args.append(qs["status"])

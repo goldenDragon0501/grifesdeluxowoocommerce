@@ -169,6 +169,15 @@ def cmd_status(ctx, a):
 
 
 def cmd_export(ctx, a):
+    if a.format == "json":  # store export: APPROVED products only, photos prepared next to products.json
+        from .store_export import export_approved
+        path, doc = export_approved(ctx)
+        print(f"{doc['count']} approved product(s), {doc['ready']} ready -> {path}")
+        for p in doc["products"]:
+            errs = [i["message"] for i in p["issues"] if i["level"] == "error"]
+            print(f"  #{p['library_id']} {p['sku']} {'READY' if p['ready'] else 'NOT READY'} {p['name'] or '(no name)'}"
+                  + (f"  - {len(errs)} error(s): " + "; ".join(errs[:3]) if errs else ""))
+        return
     from .dashboard import export_row
     import csv
     where, args = "", ()

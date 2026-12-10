@@ -5,6 +5,23 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-10 — acquisition tool: store listing + approved-only JSON export, reference photos/videos
+- Store listing (PT-BR) per product in the dashboard, checked against the store's rules (name ≤70 chars without
+  supplier codes/all-caps/double spaces; existing brand categories, new brands flagged for Flávia; Bolsas → brand,
+  Jaquetas → Femininas/Masculinas/Esqui; whole-real prices with live-range and sale < regular checks; ≥4 photos with
+  front first and back/interior second; description drafted only from entered facts; packed weight and box size;
+  stock; unique SKU proposal BO-LV-001 / JF/JM/JE-XX-NNN; Cor or Tamanho/Cor variations with own photo, prices,
+  stock). Photo roles and order are set in the gallery; deep link `#p=<id>`.
+- "Export approved (JSON)" (and `export --format json`) writes only approved products to
+  `C:\devstack\product-library\exports\store-<time>\products.json` with photos copied to JPG ≤1600 px / ≤300 KB
+  (never upscaled or cropped); each product lists `ready` and remaining `issues`. Nothing is uploaded.
+- Reference photos and videos (e.g. a WhatsApp export) as search input: per-reference ranking in a
+  "By reference photo" view; videos get 5 extracted frames (sharpest preselected) usable as the thumbnail.
+  Videos inside supplier albums are downloaded with extracted frames as selectable images.
+- Tests (offline library): 30 API checks (required fields, name/price/brand/photo rules, suggestions never invent
+  facts, roles/order, duplicate SKU refused, export empty until approved, only approved exported, category term ids,
+  photos ≤300 KB in role order); dashboard store section rendered at 1440 px.
+
 ### Added 2026-12-10 — acquisition dashboard: combine several albums into one product
 - Review grid: a "select" checkbox on every card; with 2+ selected, "Combine into one product" (choose whose title
   and details are kept). Photos of all albums go into one gallery (tagged "from #id", identical photos kept once),
