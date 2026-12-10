@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-10 — PT-BR fill-in sheet for supplier bag selections (`devtools/catalog/fill-sheet.py`)
+- Builds a local .xlsx for the client from a selection JSON (e.g. `products_30.json`, 30 Saint Laurent bags):
+  thumbnail, proposed SKU (`BO-YS-001`…), supplier title and bag size pre-filled; gold columns left for the client:
+  sell yes/no, original or authorised resale yes/no, model, colour, material, regular/sale price, stock, packed box
+  size, weight (1 kg default), what's included, notes. Flags missing sizes, fewer than 4 photos and possible duplicates
+  of live products (here #1127 Jamie shoulder pouch vs bags 6, 12 and 29). Nothing is created or uploaded.
+- Run: `C:/devstack/ai/python/python.exe -I devtools/catalog/fill-sheet.py <selection.json> <out.xlsx> --brand "Saint Laurent" --sku-prefix BO-YS --live-snapshot <snapshot>/catalog.json --live-cat 26` (needs `openpyxl`).
+
 ### Added 2026-12-10 — acquisition tool: completion form on Approve and before the JSON export
 - The JSON export showed empty name, prices, stock, box size and description for approved products whose store
   listing had never been filled in. Approve and Export now open a short form asking for model and colour, regular
