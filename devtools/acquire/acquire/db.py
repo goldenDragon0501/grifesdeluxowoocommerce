@@ -47,7 +47,15 @@ class Database:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA foreign_keys=ON")
         self.conn.executescript(SCHEMA)
+        self._migrate()
         self.conn.commit()
+
+    def _migrate(self):
+        cols = lambda t: {r[1] for r in self.conn.execute(f"PRAGMA table_info({t})")}
+        for table, col, decl in (("products", "merged_into", "INTEGER"), ("products", "pre_merge_status", "TEXT"),
+                                 ("images", "source_product_id", "INTEGER")):
+            if col not in cols(table):
+                self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {decl}")
 
     def q(self, sql, args=()):
         with self.lock:

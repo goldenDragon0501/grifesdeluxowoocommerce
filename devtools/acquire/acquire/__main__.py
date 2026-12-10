@@ -10,6 +10,8 @@
   status [RUN_ID]                   run summary
   dashboard [--port N] [--open]     review UI
   export [--status S] [--format csv|json] [--out FILE]
+  merge ID ID [ID ...] [--main ID]  combine products (one item posted as several albums) into one
+  split ID                          undo a merge
 """
 import argparse, glob, json, os, sys, time
 
@@ -212,6 +214,8 @@ def main(argv=None):
     p = sub.add_parser("download"); p.add_argument("--product", type=int); p.add_argument("--retry-failed", action="store_true")
     p = sub.add_parser("status"); p.add_argument("run", type=int, nargs="?")
     p = sub.add_parser("dashboard"); p.add_argument("--port", type=int, default=8765); p.add_argument("--open", action="store_true")
+    p = sub.add_parser("merge"); p.add_argument("ids", type=int, nargs="+"); p.add_argument("--main", type=int)
+    p = sub.add_parser("split"); p.add_argument("id", type=int)
     p = sub.add_parser("export"); p.add_argument("--status"); p.add_argument("--format", choices=["csv", "json"], default="csv"); p.add_argument("--out")
     a = ap.parse_args(argv)
     ctx = Context(a.config, a.library)
@@ -221,6 +225,15 @@ def main(argv=None):
     elif a.cmd == "categories":
         for c in ctx.adapter(a.supplier).categories():
             print(f"{'    ' if c.parent_id else ''}{c.id:>10}  {c.name}")
+    elif a.cmd in ("merge", "split"):
+        from .merge import merge_products, split_product
+        try:
+            if a.cmd == "merge":
+                print(f"combined into product #{merge_products(ctx, a.ids, a.main)}")
+            else:
+                print(f"split into products {split_product(ctx, a.id)}")
+        except ValueError as e:
+            raise SystemExit(str(e))
     elif a.cmd == "dashboard":
         from .dashboard import serve
         serve(ctx, a.port, a.open)

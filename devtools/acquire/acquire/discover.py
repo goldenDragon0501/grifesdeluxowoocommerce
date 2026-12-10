@@ -148,7 +148,12 @@ class Discovery:
             return None, cls, t_cls, i_cls, t_score, i_score, detail
         fields = extract_fields(d.title, d.description, lst.category_name, self.ctx.cfg)
         now = time.time()
-        old = self.db.one("SELECT id, status FROM products WHERE supplier=? AND ext_id=?", (supplier, d.ext_id))
+        old = self.db.one("SELECT id, status, merged_into FROM products WHERE supplier=? AND ext_id=?",
+                          (supplier, d.ext_id))
+        if old and old["status"] == "merged":  # already combined into another product by the reviewer
+            self.bump("products_already_merged")
+            detail = dict(detail, merged_into=old["merged_into"])
+            return old["id"], cls, t_cls, i_cls, t_score, i_score, detail
         common = (d.url, d.title, d.description, lst.category_name, json.dumps(fields, ensure_ascii=False), cls, t_cls,
                   i_cls, t_score, i_score, json.dumps(detail, ensure_ascii=False),
                   json.dumps([v.__dict__ for v in d.videos]), self.run_id, now)

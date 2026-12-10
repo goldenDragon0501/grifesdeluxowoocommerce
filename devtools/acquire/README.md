@@ -25,6 +25,8 @@ store, and the photo library lives outside the repository (`C:\devstack\product-
 | progress | `.\acquire.ps1 status` · `.\acquire.ps1 status <run id>` |
 | review | `.\acquire.ps1 dashboard --open` → http://127.0.0.1:8765 |
 | export | `.\acquire.ps1 export --status approved --format csv` |
+| combine albums | dashboard: tick **select** on 2+ cards → **Combine into one product**; CLI: `.\acquire.ps1 merge 46 47 48 --main 46` |
+| undo combine | dashboard: **Split back** in the product; CLI: `.\acquire.ps1 split 46` |
 
 ### Criteria
 `--brand --category --product-type --name --model --sku --color --material --style` (repeat an option for
@@ -50,6 +52,13 @@ Image similarity uses the locally cached SigLIP + DINOv2 models (CPU, offline).
 `discovered → downloading → pending_review` (all photos stored) or `download_incomplete` (failures listed in
 `download-report.json` and the dashboard) `→ approved | rejected` (manual, in the dashboard only).
 A product without downloaded photos cannot be approved.
+
+## Combining albums (one item posted as several albums)
+Tick **select** on the cards, choose whose title and details to keep, press **Combine into one product**.
+All photos move into that product's gallery (each tagged "from #id"; identical photos are kept once), the other
+cards get status `merged` and are hidden unless you filter by it, and `product-info.json` lists every source album.
+Nothing is deleted or moved on disk; **Split back** restores the separate products. Combining sends an approved
+product back to `pending_review`. Later searches that meet a merged album leave it merged.
 
 ## Library layout
 ```

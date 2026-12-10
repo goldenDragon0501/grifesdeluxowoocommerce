@@ -17,10 +17,17 @@ button:hover{border-color:var(--ink)}
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc)}
 button.danger{color:var(--bad);border-color:#e6b8b4}
 .counts{color:var(--mute);font-size:12.5px;margin-left:auto}
-main{padding:16px 18px}
+main{padding:16px 18px 90px}
 html,body{overflow-x:hidden}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;position:relative}
+.card.sel{outline:3px solid var(--acc);outline-offset:-1px}
+.pick{position:absolute;top:8px;left:8px;z-index:2;background:rgba(255,255,255,.92);border-radius:6px;padding:4px 6px;display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}
+.pick input{width:17px;height:17px;margin:0;cursor:pointer}
+#mbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 14px;display:none;gap:10px;align-items:center;flex-wrap:wrap;z-index:8;max-width:calc(100% - 20px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#mbar.on{display:flex}#mbar select{max-width:260px}#mbar button{white-space:nowrap}
+.merged-note{background:#fff7e0;border:1px solid #f0d58a;border-radius:8px;padding:8px 10px;font-size:13px}
+.from{font-size:11px;color:var(--acc)}
 .card:hover{border-color:var(--ink)}
 .card .ph{aspect-ratio:1/1;background:#eceae4 center/contain no-repeat}
 .card .bd{padding:9px 10px;display:flex;flex-direction:column;gap:3px}
@@ -115,12 +122,16 @@ textarea{min-height:90px;resize:vertical}
 <div id="lb"><div class="stage" id="lbStage"><img id="lbImg" alt=""></div>
   <div class="bar"><button id="lbPrev">←</button><button id="lbNext">→</button><button id="lbZoom">Zoom 1×</button>
   <span class="sp" id="lbName"></span><a id="lbOpen" target="_blank"><button>Original</button></a><button id="lbClose">✕</button></div></div>
+<div id="mbar"><span id="mcount"></span>
+  <label style="font-size:12.5px">Keep title &amp; details of <select id="mmain"></select></label>
+  <button class="primary" id="mgo">Combine into one product</button><button id="mclear">Clear</button></div>
 <div class="toast" id="toast"></div>
 
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const STATUS = ["discovered","downloading","download_incomplete","pending_review","approved","rejected"];
+const STATUS = ["discovered","downloading","download_incomplete","pending_review","approved","rejected","merged"];
+const picked = new Map();
 const MATCH = ["confirmed","potential","uncertain","not_evaluated","no_match","excluded"];
 let products = [], cur = null, lbList = [], lbIdx = 0, zoom = 1;
 
@@ -149,18 +160,40 @@ async function load(){
   products = await api("/api/products?"+p);
   $("#empty").hidden = products.length>0;
   $("#grid").innerHTML = products.map(x=>`
-    <div class="card" data-id="${x.id}">
+    <div class="card ${picked.has(x.id)?"sel":""}" data-id="${x.id}">
+      ${x.status!=="merged"?`<label class="pick" title="select to combine"><input type="checkbox" data-pick="${x.id}" ${picked.has(x.id)?"checked":""}> select</label>`:""}
       <div class="ph" style="${x.thumb?`background-image:url(/media/${x.thumb})`:""}"></div>
       <div class="bd">
         <div class="t" title="${esc(x.values.title)}">${esc(x.values.title||"(untitled)")}</div>
         <div class="m">${esc(x.values.brand||"brand not found")} · ${esc(x.values.category||"")}</div>
         <div class="m">${esc(x.supplier)} · ref ${esc(x.values.sku||"—")} · ${x.image_ok}/${x.image_total} photos</div>
-        <div class="tags"><span class="tag c-${x.match_class}">${label(x.match_class)}</span><span class="tag s-${x.status}">${label(x.status)}</span>
+        <div class="tags"><span class="tag c-${x.match_class}">${label(x.match_class)}</span><span class="tag s-${x.status}">${label(x.status)}</span>${x.merged_from.length?`<span class="tag" style="background:#e3efe9;color:#1f5c4a">${x.merged_from.length+1} albums combined</span>`:""}
         ${x.image_score!=null?`<span class="tag">img ${(+x.image_score).toFixed(2)}</span>`:""}${x.text_score!=null&&x.text_class?`<span class="tag">text ${Math.round(x.text_score*100)}%</span>`:""}</div>
       </div></div>`).join("");
   loadSummary();
 }
-$("#grid").addEventListener("click", e=>{const c=e.target.closest(".card"); if(c) openDetail(+c.dataset.id)});
+$("#grid").addEventListener("click", e=>{
+  const pk = e.target.closest(".pick");
+  if(pk){ const cb=pk.querySelector("input"); if(e.target!==cb) return; const c=cb.closest(".card"), id=+cb.dataset.pick;
+    const p=products.find(x=>x.id===id);
+    if(cb.checked) picked.set(id, p?p.values.title:"#"+id); else picked.delete(id);
+    c.classList.toggle("sel", cb.checked); bar(); return; }
+  const c=e.target.closest(".card"); if(c) openDetail(+c.dataset.id)});
+function bar(){
+  $("#mbar").classList.toggle("on", picked.size>0);
+  $("#mcount").textContent = `${picked.size} selected` + (picked.size<2?" (select at least 2)":"");
+  const keep=$("#mmain").value;
+  $("#mmain").innerHTML=[...picked].map(([id,t])=>`<option value="${id}">#${id} ${esc(t||"")}</option>`).join("");
+  if(picked.has(+keep)) $("#mmain").value=keep;
+  $("#mgo").disabled = picked.size<2;
+}
+$("#mclear").onclick=()=>{ picked.clear(); bar(); load(); };
+$("#mgo").onclick=async()=>{
+  const ids=[...picked.keys()], main=+$("#mmain").value;
+  if(!confirm(`Combine ${ids.length} products into #${main}? All their photos go into one product; the others are marked "merged". You can split them back later.`)) return;
+  try{ cur = await api("/api/merge", {ids, main}); picked.clear(); bar(); await load(); render(); $("#detail").classList.add("open"); toast(`Combined into #${main}`); }
+  catch(err){ toast(err.message); }
+};
 for(const id of ["#fStatus","#fMatch","#fSupplier","#fRun","#fSort"]) $(id).addEventListener("change", load);
 let qT; $("#fQ").addEventListener("input", ()=>{clearTimeout(qT); qT=setTimeout(load,250)});
 
@@ -175,7 +208,15 @@ function render(){
     <b>Supplier title:</b> ${esc(p.source.title)}<br><b>Supplier category:</b> ${esc(p.category_name)}<br>
     <b>Match:</b> ${label(p.match_class)} — text ${p.text_class?label(p.text_class):"n/a"}${md.matched&&md.matched.length?" (matched: "+esc(md.matched.join(", "))+")":""}${md.missing&&md.missing.length?" (missing: "+esc(md.missing.join(", "))+")":""};
     image ${p.image_class?label(p.image_class)+" "+(+p.image_score).toFixed(3):"n/a"}${md.error?"<br><b>Note:</b> "+esc(md.error):""}${md.photo_count_mismatch?"<br><b>Warning:</b> "+esc(md.photo_count_mismatch):""}
-    <br><b>Folder:</b> ${esc(p.dir||"")}`;
+    <br><b>Folder:</b> ${esc(p.dir||"")}`
+    + (p.merged_from.length?`<div class="merged-note" style="margin-top:8px"><b>Combined from ${p.merged_from.length+1} albums:</b> this one +
+       ${p.merged_from.map(m=>`<br>#${m.id} <a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">${esc(m.title||m.url)}</a>`).join("")}
+       <br><button id="split" style="margin-top:6px">Split back into separate products</button></div>`:"")
+    + (p.status==="merged"?`<div class="merged-note" style="margin-top:8px">This album was combined into product #${p.merged_into}. <button id="goMain">Open #${p.merged_into}</button></div>`:"");
+  for(const b of ["#save","#approve","#reject","#pending"]) $(b).disabled = p.status==="merged";
+  if($("#split")) $("#split").onclick = async()=>{ if(!confirm("Split this product back into the original separate products?")) return;
+    try{ await api(`/api/products/${p.id}/split`, {}); await load(); cur = await api("/api/products/"+p.id); render(); toast("Split back"); }catch(err){ toast(err.message); } };
+  if($("#goMain")) $("#goMain").onclick = ()=>openDetail(p.merged_into);
   for(const l of document.querySelectorAll("label.f")){
     const k=l.dataset.k, inp=l.querySelector("input,textarea");
     inp.value = p.values[k] ?? ""; l.classList.toggle("ed", p.edited.includes(k));
@@ -190,7 +231,7 @@ function render(){
     if(i.status!=="ok") return `<div class="th"><div class="bad">${esc(label(i.status))}<br>${esc(i.error||"")}</div><div class="nm">${esc(i.orig_name||i.url)}</div></div>`;
     return `<div class="th ${i.featured?"feat":""} ${i.selected?"":"off"}" data-img="${i.id}">
       <img loading="lazy" src="/media/${i.id}" alt="">
-      <div class="nm" title="${esc(i.file)}\n${esc(i.url)}">${esc(i.file)}</div>
+      <div class="nm" title="${esc(i.file)}\n${esc(i.url)}">${esc(i.file)}${i.source_product_id?` <span class="from">from #${i.source_product_id}</span>`:""}</div>
       <div class="ac"><label><input type="checkbox" data-act="sel" ${i.selected?"checked":""}> use</label>
         <button data-act="feat" ${i.featured?"disabled":""}>${i.featured?"★ featured":"☆ feature"}</button>
         ${i.width?`<span class="note">${i.width}×${i.height}</span>`:""}${i.near_duplicate_of?`<span class="note" title="looks almost identical to another photo">≈dup</span>`:""}

@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-10 — acquisition dashboard: combine several albums into one product
+- Review grid: a "select" checkbox on every card; with 2+ selected, "Combine into one product" (choose whose title
+  and details are kept). Photos of all albums go into one gallery (tagged "from #id", identical photos kept once),
+  the other cards become `merged` (hidden unless filtered), `product-info.json` lists every source album and the
+  CSV/JSON export adds `combined_from_urls`. "Split back" restores the separate products; nothing is deleted or
+  moved on disk; later searches leave merged albums merged. CLI: `merge ID ID ... [--main ID]`, `split ID`.
+- Tests (offline library): merge 3 albums with a shared photo, guards (already merged / fewer than 2 / editing a
+  merged card), re-run search without re-download, split restores ids, order and selection, merge through the API,
+  approve + export; grid rendered with the new controls.
+
 ### Added 2026-12-10 — product acquisition test tool (`devtools/acquire/`, local only, no store upload)
 - Discovers products in supplier catalogs, downloads every original photo of each match to
   `C:\devstack\product-library\<supplier>\<brand>\<category>\<album>\` (images + product-info.json + source-url.txt +

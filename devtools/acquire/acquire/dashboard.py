@@ -9,6 +9,8 @@ EDITABLE = ("title", "brand", "category", "product_type", "model", "sku", "color
             "price", "description", "notes")
 REVIEW_STATUSES = ("pending_review", "approved", "rejected")
 
+from .merge import merge_products, merged_sources, split_product  # noqa: E402
+
 
 def product_view(db, p, with_images=False):
     edits = p["edits"] or {}
@@ -28,6 +30,8 @@ def product_view(db, p, with_images=False):
     out["edited"] = sorted(edits.keys())
     out["match_detail"] = p["match_detail"]
     out["videos"] = len(p["videos"] or [])
+    out["merged_into"] = p.get("merged_into")
+    out["merged_from"] = merged_sources(db, p["id"])
     imgs = db.images(p["id"])
     ok_sel = [i for i in imgs if i["status"] == "ok" and i["selected"]]
     feat = next((i for i in imgs if i["featured"] and i["status"] == "ok"), None) or \
@@ -39,7 +43,7 @@ def product_view(db, p, with_images=False):
     if with_images:
         out["images"] = [{k: i[k] for k in ("id", "position", "url", "orig_name", "status", "error", "width", "height",
                                              "bytes", "sha256", "selected", "featured", "duplicate_of",
-                                             "near_duplicate_of", "similarity")} |
+                                             "near_duplicate_of", "similarity", "source_product_id")} |
                          {"file": os.path.basename(i["path"]) if i["path"] else None} for i in imgs]
     return out
 
@@ -106,6 +110,8 @@ class Handler(BaseHTTPRequestHandler):
                 for col in ("status", "match_class", "supplier"):
                     if qs.get(col):
                         where.append(f"p.{col}=?"); args.append(qs[col])
+                if not qs.get("status"):
+                    where.append("p.status<>'merged'")  # combined into another product: shown only on request
                 if qs.get("run"):
                     where.append("p.id IN (SELECT product_id FROM run_products WHERE run_id=?)"); args.append(qs["run"])
                 if qs.get("q"):
@@ -148,6 +154,8 @@ class Handler(BaseHTTPRequestHandler):
                 p = db.product(pid)
                 if not p:
                     return self.send(404, {"error": "not found"})
+                if p["status"] == "merged":
+                    return self.send(400, {"error": f"this product was combined into #{p['merged_into']}; edit that one"})
                 edits = dict(p["edits"] or {})
                 for k, v in (data.get("values") or {}).items():
                     if k not in EDITABLE:
@@ -189,6 +197,13 @@ class Handler(BaseHTTPRequestHandler):
                 db.x("UPDATE products SET updated=? WHERE id=?", (time.time(), im["product_id"]))
                 self.write_info(im["product_id"])
                 return self.send(200, product_view(db, db.product(im["product_id"]), True))
+            if u.path == "/api/merge":
+                main_id = merge_products(self.ctx, data.get("ids") or [], data.get("main"))
+                return self.send(200, product_view(db, db.product(main_id), True))
+            m = re.fullmatch(r"/api/products/(\d+)/split", u.path)
+            if m:
+                ids = split_product(self.ctx, int(m.group(1)))
+                return self.send(200, {"ids": ids})
             m = re.fullmatch(r"/api/products/(\d+)/retry", u.path)
             if m:
                 from .download import Downloader
@@ -241,7 +256,8 @@ def export_row(db, pid):
             "photos_downloaded": len(imgs), "photos_selected": len(sel),
             "featured_photo": path(feat) if feat else None,
             "gallery_photos": [path(i) for i in sel if i is not feat],
-            "original_image_urls": [i["url"] for i in v["images"]], "folder": p["dir"]}
+            "original_image_urls": [i["url"].split("#dup-")[0] for i in v["images"]],
+            "combined_from_urls": [m["url"] for m in v["merged_from"]], "folder": p["dir"]}
 
 
 def serve(ctx, port=8765, open_browser=False):

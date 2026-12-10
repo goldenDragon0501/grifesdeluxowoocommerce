@@ -132,7 +132,7 @@ class Downloader:
 
     def product(self, pid, retry_failed=True):
         p = self.db.one("SELECT * FROM products WHERE id=?", (pid,))
-        if not p or p["status"] in ("rejected",):
+        if not p or p["status"] in ("rejected", "merged"):
             return
         adapter = self.ctx.adapter(p["supplier"])
         pdir = self.ensure_dir(p)
@@ -178,7 +178,11 @@ class Downloader:
             "status": p["status"], "match": {"class": p["match_class"], "text": p["text_class"],
                                              "image": p["image_class"], "text_score": p["text_score"],
                                              "image_score": p["image_score"], "detail": p["match_detail"]},
-            "image_urls": [i["url"] for i in imgs if i["kind"] == "photo"],
+            "image_urls": [i["url"].split("#dup-")[0] for i in imgs if i["kind"] == "photo"],
+            "merged_into": p.get("merged_into"),
+            "combined_from": [{"product_id": m["id"], "supplier_product_id": m["ext_id"], "url": m["url"],
+                               "title": m["title"]} for m in self.db.q(
+                "SELECT id, ext_id, url, title FROM products WHERE merged_into=? ORDER BY id", (pid,))],
             "video_urls": [v.get("url") for v in p["videos"]],
             "written": time.strftime("%Y-%m-%dT%H:%M:%S"),
         }
@@ -186,7 +190,8 @@ class Downloader:
             "product_id": p["id"], "complete": bool(p["image_total"]) and p["image_ok"] == p["image_total"],
             "photos_expected": p["image_total"], "photos_ok": p["image_ok"], "photos_failed": p["image_failed"],
             "images": [{k: i[k] for k in ("position", "url", "orig_name", "status", "path", "sha256", "bytes",
-                                          "width", "height", "error", "attempts", "duplicate_of", "near_duplicate_of")}
+                                          "width", "height", "error", "attempts", "duplicate_of", "near_duplicate_of",
+                                          "source_product_id")}
                        for i in imgs],
             "written": info["written"],
         }
