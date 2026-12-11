@@ -53,3 +53,17 @@ Calçados, not under Jaquetas).
 2. Upload as drafts via the WooCommerce REST API (key with Read/Write + an application password for photos); read every
    product back and compare.
 3. Owner publishes in wp-admin; revoke keys when no more uploads are planned.
+
+## 6. "Sob encomenda" text — only on the owner's explicit instruction
+For items not in stock in Brazil that can be bought by pre-order/import. Add this block **only when the owner says so for
+that product** — never on our own judgement (not even for Yupoo-only items). Place it in the description before
+*ENVIO E ENTREGA*, word for word:
+
+```html
+<p><strong>PRODUTO SOB ENCOMENDA</strong></p>
+<p>Este produto não faz parte do nosso estoque disponível no Brasil.<br>
+Está disponível mediante encomenda/importação.</p>
+<p>Prazo estimado de entrega: aproximadamente 20 dias ou mais.</p>
+<p>O prazo pode variar conforme o processo de importação e a logística de entrega.</p>
+```
+When it is used, the stock status is *Sob encomenda* (onbackorder).
