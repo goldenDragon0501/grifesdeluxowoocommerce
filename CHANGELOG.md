@@ -5,6 +5,20 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added — grifes-luxe 1.6.2: "Cintos" department (tag `release-20261211-2`; includes 1.6.1; NOT uploaded, owner approved — needs an admin to upload)
+- New department **Cintos** (belt icon, "Ver todos" + its own "Marcas" list) in the sidebar, after Calçados and
+  before Óculos, added through the same `grifes_core_department_map` theme filter as Calçados, from the client's new
+  top-level category `cintos` (id 245 on production). No sub-groups. Hidden until a belt is published (core rule).
+- Home: Calçados/Cintos get their icons on category banners; published belts feed "Complete o look" with bags/sunglasses.
+- Tested locally with grifes-core 1.3.3 swapped in and a temporary published test belt + brand (removed afterwards):
+  menu order Jaquetas › Bolsas › Calçados › Cintos › Óculos, Cintos panel with brand, `?departamento=cintos`,
+  `/product-category/cintos/` and brand+department pages list the belt, no PHP notices, overflow 0 at 1440/390.
+
+### Content (production, via WooCommerce REST API at the owner's request) 2026-12-11 — belts
+- Category **Cintos** (id 245, top level) created with the owner's OK. 7 Chanel belt drafts #1662–#1688 (no SKU, no
+  price): 3 in stock; 4 from the owner's "Out of Stocks" folder set to *Sob encomenda* (onbackorder) with the owner's
+  "Produto feito sob encomenda" text instead of the shipping block. Rules: `docs/catalog-upload-rules.md`.
+
 ### Fixed — grifes-luxe 1.6.1: brands under the wrong department + footwear department (tag `release-20261211-1`; NOT uploaded, needs owner approval)
 - Bug (live): the sidebar printed the site-wide brand list inside the **Jaquetas** panel, so bag brands (Prada, Louis
   Vuitton, YSL, Balenciaga) and the new shoe brand Chanel appeared under "Jaquetas"; footwear had no menu entry.

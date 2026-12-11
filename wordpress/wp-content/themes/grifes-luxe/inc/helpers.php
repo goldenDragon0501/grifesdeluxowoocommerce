@@ -68,6 +68,36 @@ add_filter(
 );
 
 /**
+ * Belts department ("Cintos"), from the client's top-level `cintos` category (created 2026-12-11), placed before
+ * Óculos: Jaquetas, Bolsas, Calçados, Cintos, Óculos. Same mechanism and rules as Calçados above; no sub-groups.
+ */
+add_filter(
+	'grifes_core_department_map',
+	static function ( array $map ): array {
+		if ( isset( $map['cintos'] ) ) {
+			return $map;
+		}
+		$cintos = array(
+			'label'  => __( 'Cintos', 'grifes-luxe' ),
+			'slugs'  => array( 'cintos' ),
+			'groups' => array(),
+		);
+		$out = array();
+		foreach ( $map as $key => $dept ) {
+			if ( 'oculos' === $key ) {
+				$out['cintos'] = $cintos;
+			}
+			$out[ $key ] = $dept;
+		}
+		if ( ! isset( $out['cintos'] ) ) {
+			$out['cintos'] = $cintos;
+		}
+		return $out;
+	},
+	6
+);
+
+/**
  * Brands that have published products in one department, with the department's own product count in ->count
  * (most products first). Each department lists only its own brands, so bag or shoe brands never appear under
  * Jaquetas. Read-only; cached in the 'grifes' group, which Grifes Core flushes whenever products/terms change.
@@ -147,6 +177,7 @@ function grifes_luxe_icon( string $name, int $size = 20 ): string {
 		'hanger'  => '<path d="M12 8.5a2 2 0 1 1 2-2c0 1.2-2 1.4-2 3v.5"/><path d="M12 10 3.5 16.5c-.7.6-.3 1.5.6 1.5h15.8c.9 0 1.3-.9.6-1.5L12 10Z"/>',
 		'handbag' => '<path d="M5 9h14l-1.2 11H6.2L5 9Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>',
 		'shoe'    => '<path d="M3.5 16.5v-3.2c0-.9.6-1.7 1.5-1.9l2.7-.7 2.4 2.1c1.6 1.4 3.7 2.2 5.8 2.2h2.4c1.2 0 2.2 1 2.2 2.2v.8H3.5v-1.5Z"/><path d="M3.5 18h17"/>',
+		'belt'    => '<path d="M2.5 10h6.5M15 10h6.5M2.5 14h6.5M15 14h6.5"/><rect x="9" y="8" width="6" height="8" rx="1"/><path d="M12 12h3"/>',
 		'glasses' => '<circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14h4M3 14l1.5-6M21 14l-1.5-6"/>',
 		'sparkle' => '<path d="M12 3.5 13.8 10 20.5 12l-6.7 2L12 20.5 10.2 14 3.5 12l6.7-2L12 3.5Z"/>',
 		'trend'   => '<path d="M3.5 17 9.5 11l4 4 7-7.5"/><path d="M15 7.5h5.5V13"/>',

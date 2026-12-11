@@ -345,7 +345,24 @@ can be revoked in wp-admin → Users → Profile right after) · the identical p
 deletes exactly the products and photos listed in the report, but only those still in draft (anything the client
 already published is left alone and listed). Full fallback: restore the Hostinger backup.
 
-## Release — grifes-luxe 1.6.1 (sidebar: brands per department + Calçados) — tag `release-20261211-1` — NEEDS OWNER APPROVAL, NOT UPLOADED
+## Release — grifes-luxe 1.6.2 (1.6.1 + "Cintos" department) — tag `release-20261211-2` — OWNER APPROVED, NOT UPLOADED (needs an admin)
+
+**Upload this instead of 1.6.1** — it contains everything in 1.6.1 below plus the Cintos department (category
+`cintos`, id 245 on production, created 2026-12-11). Theme-only; production keeps **grifes-core 1.3.3**.
+
+| File | Content |
+|---|---|
+| `C:\devstack\releases\grifes-luxe-1.6.2.zip` | theme folder `grifes-luxe/` from tag `release-20261211-2`, SHA-256 `__SHA__` |
+
+Changed vs 1.6.1: `inc/helpers.php` (Cintos department filter + belt icon), `header.php` (icon, "Ver todos"),
+`front-page.php` (banner icons, belts in "Complete o look"), `style.css` / `functions.php` (version).
+
+**Steps:** as for 1.6.1 below, with `grifes-luxe-1.6.2.zip`; confirm "Grifes Luxe 1.6.2" is active.
+**Verify (read-only):** the 1.6.1 checks below; once a belt is **published**, "Cintos" appears between Calçados and
+Óculos with "Ver todos" and Chanel under Marcas; `/product-category/cintos/` lists it.
+**Rollback:** `grifes-luxe-1.6.0.zip` as below (1.6.1 is never live on its own).
+
+## Release — grifes-luxe 1.6.1 (sidebar: brands per department + Calçados) — tag `release-20261211-1` — SUPERSEDED BY 1.6.2, NOT UPLOADED
 
 **Why:** on the live site the sidebar shows every brand inside the Jaquetas panel (bag brands and the shoe brand Chanel
 appear under "Jaquetas") and footwear has no menu entry. Theme-only fix; production keeps **grifes-core 1.3.3**

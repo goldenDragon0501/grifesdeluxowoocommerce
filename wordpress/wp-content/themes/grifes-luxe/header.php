@@ -60,7 +60,7 @@ $grifes_item = static function ( string $icon, string $label, string $url, bool 
 		esc_html( $label )
 	);
 };
-$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'calcados' => 'shoe', 'oculos' => 'glasses' );
+$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'calcados' => 'shoe', 'cintos' => 'belt', 'oculos' => 'glasses' );
 ?><!doctype html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -164,7 +164,7 @@ $grifes_announce_list = static function ( bool $clone ) use ( $grifes_announce )
 					$grifes_dept_brands = empty( $dept['upcoming'] ) ? grifes_luxe_department_brands( $dept['key'] ) : array();
 					$grifes_open        = $grifes_dept_open( $dept, $grifes_dept_brands );
 					$grifes_dept_active = $grifes_open && ( $grifes_sel || $grifes_term );
-					$grifes_see_all     = in_array( $dept['key'], array( 'calcados', 'oculos' ), true ) ? __( 'Ver todos', 'grifes-luxe' ) : __( 'Ver todas', 'grifes-luxe' );
+					$grifes_see_all     = in_array( $dept['key'], array( 'calcados', 'cintos', 'oculos' ), true ) ? __( 'Ver todos', 'grifes-luxe' ) : __( 'Ver todas', 'grifes-luxe' );
 					?>
 					<?php if ( ! empty( $dept['upcoming'] ) ) : ?>
 						<li><span class="gl-nav__link is-upcoming" aria-disabled="true"><?php echo grifes_luxe_icon( $grifes_dept_icons[ $dept['key'] ] ?? 'tag', 19 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $dept['label'] ); ?></span><em class="gl-soon"><?php esc_html_e( 'Em breve', 'grifes-luxe' ); ?></em></span></li>

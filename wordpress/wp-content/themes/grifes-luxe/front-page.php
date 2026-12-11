@@ -70,7 +70,7 @@ $grifes_banner_text = array(
 /* ---------- Complete o look: real bags/sunglasses when they exist; local preview placeholder otherwise ---------- */
 $grifes_accessories = array();
 foreach ( $grifes_depts as $d ) {
-	if ( in_array( $d['key'], array( 'bolsas', 'oculos' ), true ) && empty( $d['upcoming'] ) ) {
+	if ( in_array( $d['key'], array( 'bolsas', 'cintos', 'oculos' ), true ) && empty( $d['upcoming'] ) ) {
 		$map = grifes_core_department_map();
 		foreach ( grifes_core_product_ids_in( grifes_core_department_slugs( $map[ $d['key'] ] ) ) as $pid ) {
 			$grifes_accessories[] = $pid;
@@ -89,7 +89,7 @@ if ( $grifes_jackets ) {
 		}
 	}
 }
-$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'oculos' => 'glasses' );
+$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'calcados' => 'shoe', 'cintos' => 'belt', 'oculos' => 'glasses' );
 ?>
 
 <section class="gl-hero" data-gl-carousel aria-roledescription="carousel" aria-label="<?php esc_attr_e( 'Destaques', 'grifes-luxe' ); ?>">
