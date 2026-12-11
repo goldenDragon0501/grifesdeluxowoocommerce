@@ -285,7 +285,7 @@ an EnvioEcom shipping quote (do not place an order), prices formatted `R$ 2.590,
 3. Settings → General → restore the tagline written down in step 3 (if desired).
 No product, price, order, payment, shipping or webhook data is touched by this release.
 
-## Catalog data upload — Saint Laurent bags as DRAFTS (client request 2026-12-10) — **UPLOADED 2026-12-11 (drafts)**
+## Catalog data upload — Saint Laurent bags as DRAFTS (client request 2026-12-10) — **UPLOADED 2026-12-11 (drafts) — REVERTED 2026-12-11**
 
 **UPLOADED 2026-12-11 as drafts. Approved by the owner on 2026-12-11 ("owner, 2026-12-11").**
 - Prerequisites: the owner confirmed the authenticity/authorization check, the Hostinger backup and the review of all
@@ -307,6 +307,17 @@ No product, price, order, payment, shipping or webhook data is touched by this r
   `enrich-drafts.py --strip-title-prefix`. Log: `import-live-20261211-045632.json.title-live-20261211-095357.json` (old/new
   title each). Snapshot `snapshot-20261211-095400-after-ysl-titles`: only the 30 titles differ; settings, gateways,
   zones and pages unchanged.
+- **REVERTED 2026-12-11 (owner request: "revert the site to the state before the 30 products were uploaded").**
+  The account `higor` was changed from Administrator to Editor by the site owner, then to Shop Manager; the revert ran
+  as Shop Manager. State found before the revert: BO-YS-030 (#1578) already deleted in wp-admin, BO-YS-020 (#1510) in
+  the trash, BO-YS-009 renamed "NOME ERRADO", 6 other drafts edited in wp-admin; no prices or stock added.
+  `devtools/catalog/revert-import.py` (dry run first, then `--apply --approved-by "owner, 2026-12-11 (revert request)"`)
+  deleted 29 products (draft/trash only, SKU checked), all 178 photos and the 7 tags it had created (#195-#201, unused).
+  Kept: brand YSL #127 and tags #129/#130/#131 (they existed before). Result: 194 items, item-by-item identical to the
+  before-upload snapshot `snapshot-20261211-043145-before-ysl-drafts` (0 new, 0 removed, 0 changed); 0 BO-YS products
+  (trash included) and 0 of the 178 photos remain. Full JSON copies of every deleted product, photo and tag, plus the
+  log: `C:\devstack\catalog\imports\ysl-30-20261211\plan\revert-live-20261211-154242\`. (`snapshot.ps1` needs
+  Administrator rights for the plugin list, so the catalog part was compared by `revert-import.py` itself.)
 
 Content only (no code, no settings). Creates 30 draft products (SKU `BO-YS-001`…`030`) in Bolsas → YSL with 4–6
 photos each, alt text, weight 1 kg and the supplier's bag size. Title starts with `[COMPLETAR]`; prices, stock and

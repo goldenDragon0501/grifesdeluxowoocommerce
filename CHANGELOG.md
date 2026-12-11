@@ -5,6 +5,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### DEPLOYED 2026-12-11 — Saint Laurent draft upload REVERTED on production (content only, no code)
+- At the owner's request the live catalog was returned to its state before the upload: `revert-import.py` deleted the
+  29 remaining BO-YS drafts (one had already been deleted in wp-admin), their 178 photos and the 7 tags created for
+  them. 194 items, identical to the before-upload snapshot. Backups of everything deleted are kept locally; details in
+  `docs/DEPLOYMENT.md`.
+### Added
+- `devtools/catalog/revert-import.py`: complete, dry-run-first revert of an import report (draft/trash products with
+  matching SKU, their photos if unused elsewhere, created tags if unused), with JSON backups and a before/after catalog
+  comparison against a snapshot.
+
 ### DEPLOYED 2026-12-11 — 30 Saint Laurent bags uploaded to production as DRAFTS (content only, no code)
 - Approved by the owner on 2026-12-11. `import-plan.py` created 30 drafts (BO-YS-001…030, Bolsas → YSL, 178 photos):
   30 created, 0 failed. The before/after snapshots show the 194 existing items unchanged, 30 new drafts, and settings,
