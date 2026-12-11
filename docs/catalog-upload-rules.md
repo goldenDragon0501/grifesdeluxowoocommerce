@@ -56,7 +56,7 @@ Calçados, not under Jaquetas).
 
 ## 6. "Sob encomenda" text — out-of-stock items, or on the owner's explicit instruction
 For items not in stock in Brazil that can be bought by pre-order/import. Owner's rule (2026-12-11): every product from
-the "Out of Stocks" photo folder gets stock status *Fora de estoque* (outofstock) and this block **replaces** the
+the "Out of Stocks" photo folder gets stock status *Sob encomenda* (onbackorder) and this block **replaces** the
 *ENVIO E ENTREGA* block (the 48-hour dispatch promise must not appear on these). *PAGAMENTO* stays. For any other
 product, add it only when the owner says so — never on our own judgement (not even for Yupoo-only items). Word for word:
 
@@ -66,5 +66,4 @@ product, add it only when the owner says so — never on our own judgement (not 
 <p><strong>Prazo estimado de entrega:</strong> Aproximadamente 20 dias ou mais</p>
 <p>O prazo de entrega pode variar dependendo dos procedimentos de importação e das condições de envio.</p>
 ```
-Note: with *Fora de estoque* WooCommerce hides the buy button; *Sob encomenda* (onbackorder) would let customers order.
-The owner chose *Fora de estoque* — change it only on their instruction.
+Owner decision (2026-12-11): *Sob encomenda* (onbackorder), not *Fora de estoque*, so customers can still buy (a price is required for the buy button to appear).
