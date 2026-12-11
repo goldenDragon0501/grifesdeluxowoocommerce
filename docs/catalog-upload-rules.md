@@ -34,8 +34,8 @@ Live term IDs checked 2026-12-11.
 Never put a product only in a brand category, and never invent new top-level categories without the owner.
 
 ## 3. Brand (product_brand) — always exactly one
-Existing: Balenciaga 132 · Burberry 51 · Chanel 211 · Hermes 204 · Louis Vuitton 139 · Moncler 56 · Prada 62 · YSL 127.
-A new brand term is created only for a real brand of the product (Gucci, Dior, Fendi, Miu Miu have bag categories but no
+Existing: Balenciaga 132 · Burberry 51 · Chanel 211 · Gucci 227 · Hermes 204 · Louis Vuitton 139 · Moncler 56 · Prada 62 · YSL 127.
+A new brand term is created only for a real brand of the product (Dior, Fendi, Miu Miu have bag categories but no
 brand term yet — create the brand term when the first product of that brand is uploaded).
 The brand decides the "Marcas" list of the department the product is in (e.g. a Chanel flat makes Chanel appear under
 Calçados, not under Jaquetas).
