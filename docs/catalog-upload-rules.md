@@ -30,6 +30,7 @@ Live term IDs checked 2026-12-11.
 | Men's shoes | Sapato (202) + "Calçados masculinos" (create under Sapato with the owner's OK when the first one arrives) | Calçados › Masculinos |
 | Footwear, gender unknown / unisex | Sapato (202) only | Calçados › Ver todos |
 | Sunglasses | Óculos (50) | Óculos |
+| Belt (cinto) | Cintos (245), created 2026-12-11 with the owner's OK | not in the department menu yet (needs a theme mapping like Calçados) |
 
 Never put a product only in a brand category, and never invent new top-level categories without the owner.
 
