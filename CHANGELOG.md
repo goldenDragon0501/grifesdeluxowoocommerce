@@ -5,6 +5,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Added 2026-12-11 — local review page for import plans (`devtools/catalog/plan-review.py`)
+- Writes `review.html` next to `plan.json`. It shows exactly what `import-plan.py` would send for each product:
+  title, SKU, status, category, prices, stock, weight, box size, description, and every photo in upload order.
+- Each product can be marked OK or Excluir. The marks are kept in the browser, and "Copiar SKUs excluídos" copies
+  the list so the plan can be trimmed. The page is a local file and is not published.
+
 ### Added 2026-12-11 — draft-product importer for supplier bag selections (`sheet-to-plan.py`, `import-plan.py`)
 - `devtools/catalog/sheet-to-plan.py` builds an import plan either from the client's filled sheet (only rows with
   Vender = Sim and Original/autorizado = Sim; held/error rows listed, BR prices like `2.490,00` / `R$ 3.100` parsed)
