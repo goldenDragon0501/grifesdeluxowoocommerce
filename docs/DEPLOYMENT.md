@@ -353,7 +353,7 @@ appear under "Jaquetas") and footwear has no menu entry. Theme-only fix; product
 
 | File | Content |
 |---|---|
-| `C:\devstack\releases\grifes-luxe-1.6.1.zip` | theme folder `grifes-luxe/` from tag `release-20261211-1` (SHA-256 in the deployment record when uploaded) |
+| `C:\devstack\releases\grifes-luxe-1.6.1.zip` | theme folder `grifes-luxe/` from tag `release-20261211-1`, 46 entries, SHA-256 `8A28899892662C6418BD10A81231796D362C3782172E611339714548AB8CF907` |
 
 Changed files: `header.php`, `inc/helpers.php`, `template-parts/shop-archive.php`, `style.css`, `functions.php` (version).
 No settings, products, categories, menus or plugins change. Compatible with grifes-core 1.3.3 (uses only its existing
