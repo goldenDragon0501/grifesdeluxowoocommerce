@@ -11,7 +11,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
   gateways and shipping unchanged; none of the drafts is visible in the store. The client completes and publishes
   them in wp-admin. Details and rollback are in `docs/DEPLOYMENT.md`.
 - Added `devtools/catalog/enrich-drafts.py`: adds an existing brand and existing tags to the drafts of one import
-  report (only those two fields, only while still draft, before/after logged). Dry run by default; not run yet.
+  report (only those two fields, only while still draft, before/after logged). Dry run by default. Run on 2026-12-11: brand YSL, 3 existing tags and 1 model tag on each of the 30 drafts (7 tags created).
 
 ### Added 2026-12-11 — local review page for import plans (`devtools/catalog/plan-review.py`)
 - Writes `review.html` next to `plan.json`. It shows exactly what `import-plan.py` would send for each product:

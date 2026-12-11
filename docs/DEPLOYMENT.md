@@ -299,7 +299,10 @@ No product, price, order, payment, shipping or webhook data is touched by this r
 - Public check: the YSL category page and the shop search show none of the drafts.
 - Package and report: `C:\devstack\catalog\imports\ysl-30-20261211\plan\import-live-20261211-045632.json`. Rollback:
   `import-plan.py <plan> --site live --rollback <that report> --apply --approved-by "<name, date>"` (drafts only).
-- Left for the client in wp-admin: final title, prices, stock, box size, then Publicar. Brand/tags pending an owner decision.
+- Left for the client in wp-admin: final title, prices, stock, box size, then Publicar. Brand/tags added 2026-12-11 (owner request): brand YSL #127, tags "YSL bag" #131, "saint laurent bag" #129,
+  "bolsa YSL" #130, plus one model tag each (new: YSL crossbody/tote/envelope/jamie/gaby/sunset/icare bag, #195-#201), via
+  `enrich-drafts.py`. Log with before/after per product: `import-live-20261211-045632.json.enrich-live-20261211-094601.json`.
+  Snapshot `snapshot-20261211-094615-after-ysl-enrich`: catalog fingerprint, settings, gateways, zones and pages unchanged.
 
 Content only (no code, no settings). Creates 30 draft products (SKU `BO-YS-001`…`030`) in Bolsas → YSL with 4–6
 photos each, alt text, weight 1 kg and the supplier's bag size. Title starts with `[COMPLETAR]`; prices, stock and

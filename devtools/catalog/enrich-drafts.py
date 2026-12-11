@@ -30,12 +30,38 @@ def find_term(api, kind, name):
     return hit[0]["id"]
 
 
+TYPE_WORDS = ["jamie", "gaby", "sunset", "icare", "envelope", "tote", "crossbody"]   # first match wins
+
+
+def type_tag(prefix, name):
+    """'[COMPLETAR] Bolsa Saint Laurent Jamie 4.3 Bag' -> 'YSL jamie bag' (None if no known type word)."""
+    low = name.lower()
+    for w in TYPE_WORDS:
+        if w in low:
+            return f"{prefix} {w} bag"
+    return None
+
+
+def get_or_create_tag(api, name, apply, created):
+    res = api.call("GET", "/wc/v3/products/tags?" + urllib.parse.urlencode({"search": name, "per_page": 100, "hide_empty": "false"}))
+    hit = [t for t in res if t["name"].strip().lower() == name.strip().lower()]
+    if hit:
+        return hit[0]["id"]
+    if not apply:
+        return f"new:{name}"
+    t = api.call("POST", "/wc/v3/products/tags", body={"name": name})
+    created.append({"id": t["id"], "name": name})
+    return t["id"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("report")
     ap.add_argument("--site", choices=ip.SITES, required=True)
     ap.add_argument("--brand", required=True)
     ap.add_argument("--tags", nargs="+", required=True)
+    ap.add_argument("--type-tag-prefix", default="",
+                    help="also add one model tag per product, e.g. 'YSL' -> 'YSL crossbody bag' (created if missing)")
     ap.add_argument("--apply", action="store_true")
     ap.add_argument("--approved-by", default="")
     a = ap.parse_args()
@@ -50,7 +76,9 @@ def main():
     tag_ids = [find_term(api, "tags", t) for t in a.tags]
     print(f"site={a.site} apply={a.apply} brand={a.brand}#{brand_id} tags={dict(zip(a.tags, tag_ids))}")
 
-    log = {"site": a.site, "report": os.path.basename(a.report), "approved_by": a.approved_by, "applied": a.apply, "items": []}
+    log = {"site": a.site, "report": os.path.basename(a.report), "approved_by": a.approved_by, "applied": a.apply,
+           "created_tags": [], "items": []}
+    tag_cache = {}
     for c in rep["created"]:
         p = api.call("GET", f"/wc/v3/products/{c['product_id']}")
         if p.get("status") != "draft" or p.get("sku") != c["sku"]:
@@ -58,8 +86,14 @@ def main():
             continue
         before_tags = [t["id"] for t in p["tags"]]
         before_brands = [b["id"] for b in p.get("brands", [])]
-        new_tags = before_tags + [t for t in tag_ids if t not in before_tags]
-        body = {"tags": [{"id": t} for t in new_tags], "brands": [brand_id]}
+        extra = list(tag_ids)
+        tt = type_tag(a.type_tag_prefix, p["name"]) if a.type_tag_prefix else None
+        if tt:
+            if tt not in tag_cache:
+                tag_cache[tt] = get_or_create_tag(api, tt, a.apply, log["created_tags"])
+            extra.append(tag_cache[tt])
+        new_tags = before_tags + [t for t in extra if t not in before_tags]
+        body = {"tags": [{"id": t} for t in new_tags], "brands": [{"id": brand_id}]}
         if a.apply:
             r = api.call("PUT", f"/wc/v3/products/{c['product_id']}", body=body)
             after = ([t["id"] for t in r["tags"]], [b["id"] for b in r.get("brands", [])])
@@ -73,7 +107,7 @@ def main():
         out = f"{a.report}.enrich-{a.site}-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
         json.dump(log, open(out, "w", encoding="utf-8"), indent=2)
         print("log", out)
-    print(f"{len(log['items'])} product(s)")
+    print(f"{len(log['items'])} product(s); new tags: {log['created_tags'] or sorted(v for v in tag_cache.values() if isinstance(v, str))}")
 
 
 if __name__ == "__main__":
