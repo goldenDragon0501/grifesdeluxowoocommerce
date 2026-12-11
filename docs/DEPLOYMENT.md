@@ -352,7 +352,7 @@ already published is left alone and listed). Full fallback: restore the Hostinge
 
 | File | Content |
 |---|---|
-| `C:\devstack\releases\grifes-luxe-1.6.2.zip` | theme folder `grifes-luxe/` from tag `release-20261211-2`, SHA-256 `__SHA__` |
+| `C:\devstack\releases\grifes-luxe-1.6.2.zip` | theme folder `grifes-luxe/` from tag `release-20261211-2`, 46 entries, SHA-256 `CDD638AFA81CC6209E4F773DBAC91F6DC65D2ACAC9820001D79E7E6EC550C295` |
 
 Changed vs 1.6.1: `inc/helpers.php` (Cintos department filter + belt icon), `header.php` (icon, "Ver todos"),
 `front-page.php` (banner icons, belts in "Complete o look"), `style.css` / `functions.php` (version).
