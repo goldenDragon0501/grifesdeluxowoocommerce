@@ -54,16 +54,17 @@ Calçados, not under Jaquetas).
    product back and compare.
 3. Owner publishes in wp-admin; revoke keys when no more uploads are planned.
 
-## 6. "Sob encomenda" text — only on the owner's explicit instruction
-For items not in stock in Brazil that can be bought by pre-order/import. Add this block **only when the owner says so for
-that product** — never on our own judgement (not even for Yupoo-only items). Place it in the description before
-*ENVIO E ENTREGA*, word for word:
+## 6. "Sob encomenda" text — out-of-stock items, or on the owner's explicit instruction
+For items not in stock in Brazil that can be bought by pre-order/import. Owner's rule (2026-12-11): every product from
+the "Out of Stocks" photo folder gets stock status *Fora de estoque* (outofstock) and this block **replaces** the
+*ENVIO E ENTREGA* block (the 48-hour dispatch promise must not appear on these). *PAGAMENTO* stays. For any other
+product, add it only when the owner says so — never on our own judgement (not even for Yupoo-only items). Word for word:
 
 ```html
-<p><strong>PRODUTO SOB ENCOMENDA</strong></p>
-<p>Este produto não faz parte do nosso estoque disponível no Brasil.<br>
-Está disponível mediante encomenda/importação.</p>
-<p>Prazo estimado de entrega: aproximadamente 20 dias ou mais.</p>
-<p>O prazo pode variar conforme o processo de importação e a logística de entrega.</p>
+<p><strong>Produto feito sob encomenda</strong></p>
+<p>Este produto não está disponível em estoque no Brasil e pode ser adquirido somente por meio de encomendas especiais e importação.</p>
+<p><strong>Prazo estimado de entrega:</strong> Aproximadamente 20 dias ou mais</p>
+<p>O prazo de entrega pode variar dependendo dos procedimentos de importação e das condições de envio.</p>
 ```
-When it is used, the stock status is *Sob encomenda* (onbackorder).
+Note: with *Fora de estoque* WooCommerce hides the buy button; *Sob encomenda* (onbackorder) would let customers order.
+The owner chose *Fora de estoque* — change it only on their instruction.
