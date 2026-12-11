@@ -285,7 +285,21 @@ an EnvioEcom shipping quote (do not place an order), prices formatted `R$ 2.590,
 3. Settings → General → restore the tagline written down in step 3 (if desired).
 No product, price, order, payment, shipping or webhook data is touched by this release.
 
-## Catalog data upload — Saint Laurent bags as DRAFTS (client request 2026-12-10) — NOT UPLOADED, NEEDS APPROVAL
+## Catalog data upload — Saint Laurent bags as DRAFTS (client request 2026-12-10) — **UPLOADED 2026-12-11 (drafts)**
+
+**UPLOADED 2026-12-11 as drafts. Approved by the owner on 2026-12-11 ("owner, 2026-12-11").**
+- Prerequisites: the owner confirmed the authenticity/authorization check, the Hostinger backup and the review of all
+  30 products; a dedicated `grifes-import` application password was used. (An earlier one was revoked because it
+  appeared in a screenshot.)
+- Snapshots: before `snapshot-20261211-043145-before-ysl-drafts` (194 items), after
+  `snapshot-20261211-045641-after-ysl-drafts` (224 items).
+- Dry run: 30 to create, 0 skipped, categories [20, 26]. Import: 30 created, 0 skipped, 0 failed; 178 photos.
+- Item-by-item comparison: the 194 existing items are unchanged; 30 new items, all draft, SKU BO-YS-*, Bolsas + YSL,
+  no price. 77 settings, gateways, shipping zones and cart/checkout pages unchanged.
+- Public check: the YSL category page and the shop search show none of the drafts.
+- Package and report: `C:\devstack\catalog\imports\ysl-30-20261211\plan\import-live-20261211-045632.json`. Rollback:
+  `import-plan.py <plan> --site live --rollback <that report> --apply --approved-by "<name, date>"` (drafts only).
+- Left for the client in wp-admin: final title, prices, stock, box size, then Publicar. Brand/tags pending an owner decision.
 
 Content only (no code, no settings). Creates 30 draft products (SKU `BO-YS-001`…`030`) in Bolsas → YSL with 4–6
 photos each, alt text, weight 1 kg and the supplier's bag size. Title starts with `[COMPLETAR]`; prices, stock and

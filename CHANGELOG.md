@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### DEPLOYED 2026-12-11 — 30 Saint Laurent bags uploaded to production as DRAFTS (content only, no code)
+- Approved by the owner on 2026-12-11. `import-plan.py` created 30 drafts (BO-YS-001…030, Bolsas → YSL, 178 photos):
+  30 created, 0 failed. The before/after snapshots show the 194 existing items unchanged, 30 new drafts, and settings,
+  gateways and shipping unchanged; none of the drafts is visible in the store. The client completes and publishes
+  them in wp-admin. Details and rollback are in `docs/DEPLOYMENT.md`.
+- Added `devtools/catalog/enrich-drafts.py`: adds an existing brand and existing tags to the drafts of one import
+  report (only those two fields, only while still draft, before/after logged). Dry run by default; not run yet.
+
 ### Added 2026-12-11 — local review page for import plans (`devtools/catalog/plan-review.py`)
 - Writes `review.html` next to `plan.json`. It shows exactly what `import-plan.py` would send for each product:
   title, SKU, status, category, prices, stock, weight, box size, description, and every photo in upload order.
