@@ -303,6 +303,10 @@ No product, price, order, payment, shipping or webhook data is touched by this r
   "bolsa YSL" #130, plus one model tag each (new: YSL crossbody/tote/envelope/jamie/gaby/sunset/icare bag, #195-#201), via
   `enrich-drafts.py`. Log with before/after per product: `import-live-20261211-045632.json.enrich-live-20261211-094601.json`.
   Snapshot `snapshot-20261211-094615-after-ysl-enrich`: catalog fingerprint, settings, gateways, zones and pages unchanged.
+- Titles 2026-12-11 (owner request): "[COMPLETAR] " prefix removed from the 30 drafts (title only, still draft) via
+  `enrich-drafts.py --strip-title-prefix`. Log: `import-live-20261211-045632.json.title-live-20261211-095357.json` (old/new
+  title each). Snapshot `snapshot-20261211-095400-after-ysl-titles`: only the 30 titles differ; settings, gateways,
+  zones and pages unchanged.
 
 Content only (no code, no settings). Creates 30 draft products (SKU `BO-YS-001`…`030`) in Bolsas → YSL with 4–6
 photos each, alt text, weight 1 kg and the supplier's bag size. Title starts with `[COMPLETAR]`; prices, stock and

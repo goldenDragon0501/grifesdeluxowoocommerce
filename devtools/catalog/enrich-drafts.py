@@ -54,12 +54,39 @@ def get_or_create_tag(api, name, apply, created):
     return t["id"]
 
 
+def strip_titles(api, a, rep):
+    """Title-only change: drafts of the report whose title starts with the prefix lose it. Logged before/after."""
+    pre = a.strip_title_prefix
+    log = {"site": a.site, "report": os.path.basename(a.report), "approved_by": a.approved_by, "applied": a.apply,
+           "change": f"strip title prefix {pre!r}", "items": []}
+    for c in rep["created"]:
+        p = api.call("GET", f"/wc/v3/products/{c['product_id']}")
+        if p.get("status") != "draft" or p.get("sku") != c["sku"] or not p["name"].startswith(pre):
+            print(f"  keep {c['sku']} #{c['product_id']}: status={p.get('status')} name={p['name'][:40]!r} - left alone")
+            continue
+        new = p["name"][len(pre):].strip()
+        if a.apply:
+            r = api.call("PUT", f"/wc/v3/products/{c['product_id']}", body={"name": new})
+            new = r["name"]
+            print(f"  renamed {c['sku']} #{c['product_id']}: {new}  (status {r['status']})")
+        else:
+            print(f"  would rename {c['sku']} #{c['product_id']}: {p['name']!r} -> {new!r}")
+        log["items"].append({"sku": c["sku"], "id": c["product_id"], "name_before": p["name"], "name_after": new})
+    if a.apply:
+        out = f"{a.report}.title-{a.site}-{dt.datetime.now():%Y%m%d-%H%M%S}.json"
+        json.dump(log, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+        print("log", out)
+    print(f"{len(log['items'])} product(s)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("report")
     ap.add_argument("--site", choices=ip.SITES, required=True)
-    ap.add_argument("--brand", required=True)
-    ap.add_argument("--tags", nargs="+", required=True)
+    ap.add_argument("--brand")
+    ap.add_argument("--tags", nargs="+")
+    ap.add_argument("--strip-title-prefix", default="",
+                    help="title-only mode: remove this prefix (e.g. '[COMPLETAR] ') from the draft titles; nothing else is sent")
     ap.add_argument("--type-tag-prefix", default="",
                     help="also add one model tag per product, e.g. 'YSL' -> 'YSL crossbody bag' (created if missing)")
     ap.add_argument("--apply", action="store_true")
@@ -72,6 +99,10 @@ def main():
     if rep.get("site") != a.site:
         sys.exit(f"report is for site '{rep.get('site')}', not '{a.site}'")
     api = ip.Api(a.site)
+    if a.strip_title_prefix:
+        return strip_titles(api, a, rep)
+    if not a.brand or not a.tags:
+        sys.exit("--brand and --tags are required (or use --strip-title-prefix)")
     brand_id = find_term(api, "brands", a.brand)
     tag_ids = [find_term(api, "tags", t) for t in a.tags]
     print(f"site={a.site} apply={a.apply} brand={a.brand}#{brand_id} tags={dict(zip(a.tags, tag_ids))}")
