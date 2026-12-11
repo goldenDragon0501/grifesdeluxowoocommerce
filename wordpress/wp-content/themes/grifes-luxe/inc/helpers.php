@@ -23,6 +23,97 @@ function grifes_luxe_brands(): array {
 	return function_exists( 'grifes_core_brands' ) ? grifes_core_brands() : array();
 }
 
+/**
+ * Footwear department ("Calçados"), added to Grifes Core's department map through its own filter so it works with
+ * the deployed grifes-core 1.3.3 without a plugin release. Built only from the client's existing categories:
+ * `sapato` (top level; `calcados` too, in case it is renamed) and its child `calcados-femininos`. A future
+ * `calcados-masculinos` category is picked up automatically. Like every department it is shown only while it has
+ * published products (core rule), so nothing changes on the site until footwear is published.
+ */
+add_filter(
+	'grifes_core_department_map',
+	static function ( array $map ): array {
+		if ( isset( $map['calcados'] ) ) {
+			return $map;
+		}
+		$calcados = array(
+			'label'  => __( 'Calçados', 'grifes-luxe' ),
+			'slugs'  => array( 'sapato', 'calcados' ),
+			'groups' => array(
+				'femininos'  => array(
+					'label' => __( 'Calçados Femininos', 'grifes-luxe' ),
+					'short' => __( 'Femininos', 'grifes-luxe' ),
+					'slugs' => array( 'calcados-femininos' ),
+				),
+				'masculinos' => array(
+					'label' => __( 'Calçados Masculinos', 'grifes-luxe' ),
+					'short' => __( 'Masculinos', 'grifes-luxe' ),
+					'slugs' => array( 'calcados-masculinos' ),
+				),
+			),
+		);
+		$out = array();
+		foreach ( $map as $key => $dept ) {
+			if ( 'oculos' === $key ) {
+				$out['calcados'] = $calcados; // Jaquetas, Bolsas, Calçados, Óculos.
+			}
+			$out[ $key ] = $dept;
+		}
+		if ( ! isset( $out['calcados'] ) ) {
+			$out['calcados'] = $calcados;
+		}
+		return $out;
+	},
+	5
+);
+
+/**
+ * Brands that have published products in one department, with the department's own product count in ->count
+ * (most products first). Each department lists only its own brands, so bag or shoe brands never appear under
+ * Jaquetas. Read-only; cached in the 'grifes' group, which Grifes Core flushes whenever products/terms change.
+ *
+ * @return WP_Term[]
+ */
+function grifes_luxe_department_brands( string $dept_key ): array {
+	if ( ! taxonomy_exists( 'product_brand' ) || ! function_exists( 'grifes_core_department_map' ) || ! function_exists( 'grifes_core_product_ids_in' ) ) {
+		return array();
+	}
+	$map = grifes_core_department_map();
+	if ( ! isset( $map[ $dept_key ] ) ) {
+		return array();
+	}
+	$ids = grifes_core_product_ids_in( grifes_core_department_slugs( $map[ $dept_key ] ) );
+	if ( ! $ids ) {
+		return array();
+	}
+	$cache_key = 'dept_brands_' . $dept_key . '_' . md5( implode( ',', $ids ) );
+	$cached    = wp_cache_get( $cache_key, 'grifes' );
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+	$terms = wp_get_object_terms( $ids, 'product_brand', array( 'fields' => 'all_with_object_id' ) );
+	$found = array();
+	if ( ! is_wp_error( $terms ) ) {
+		foreach ( $terms as $t ) {
+			if ( ! isset( $found[ $t->term_id ] ) ) {
+				$found[ $t->term_id ]        = clone $t; // never alter the shared term object
+				$found[ $t->term_id ]->count = 0;
+			}
+			++$found[ $t->term_id ]->count;
+		}
+	}
+	$found = array_values( $found );
+	usort( $found, static fn( $a, $b ) => ( $b->count <=> $a->count ) ?: strcasecmp( $a->name, $b->name ) );
+	wp_cache_set( $cache_key, $found, 'grifes', HOUR_IN_SECONDS );
+	return $found;
+}
+
+/** Brand page link limited to one department (Grifes Core applies ?departamento= to product archives). */
+function grifes_luxe_department_brand_url( WP_Term $brand, string $dept_key ): string {
+	$link = get_term_link( $brand );
+	return is_wp_error( $link ) ? grifes_luxe_shop_url() : add_query_arg( 'departamento', $dept_key, $link );
+}
+
 /** Permalink of a published page by slug, or '' if it does not exist. */
 function grifes_luxe_page_url( string $slug ): string {
 	$page = get_page_by_path( $slug );
@@ -55,6 +146,7 @@ function grifes_luxe_icon( string $name, int $size = 20 ): string {
 		'home'    => '<path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4v-9.5Z"/>',
 		'hanger'  => '<path d="M12 8.5a2 2 0 1 1 2-2c0 1.2-2 1.4-2 3v.5"/><path d="M12 10 3.5 16.5c-.7.6-.3 1.5.6 1.5h15.8c.9 0 1.3-.9.6-1.5L12 10Z"/>',
 		'handbag' => '<path d="M5 9h14l-1.2 11H6.2L5 9Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>',
+		'shoe'    => '<path d="M3.5 16.5v-3.2c0-.9.6-1.7 1.5-1.9l2.7-.7 2.4 2.1c1.6 1.4 3.7 2.2 5.8 2.2h2.4c1.2 0 2.2 1 2.2 2.2v.8H3.5v-1.5Z"/><path d="M3.5 18h17"/>',
 		'glasses' => '<circle cx="6.5" cy="14" r="3.5"/><circle cx="17.5" cy="14" r="3.5"/><path d="M10 14h4M3 14l1.5-6M21 14l-1.5-6"/>',
 		'sparkle' => '<path d="M12 3.5 13.8 10 20.5 12l-6.7 2L12 20.5 10.2 14 3.5 12l6.7-2L12 3.5Z"/>',
 		'trend'   => '<path d="M3.5 17 9.5 11l4 4 7-7.5"/><path d="M15 7.5h5.5V13"/>',

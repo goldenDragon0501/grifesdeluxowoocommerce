@@ -5,6 +5,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/). Production deployments 
 
 ## [Unreleased]
 
+### Fixed — grifes-luxe 1.6.1: brands under the wrong department + footwear department (tag `release-20261211-1`; NOT uploaded, needs owner approval)
+- Bug (live): the sidebar printed the site-wide brand list inside the **Jaquetas** panel, so bag brands (Prada, Louis
+  Vuitton, YSL, Balenciaga) and the new shoe brand Chanel appeared under "Jaquetas"; footwear had no menu entry.
+- Each department now lists only the brands with published products in it (`grifes_luxe_department_brands()`), with
+  department-specific counts; brand links keep the department (`/marca/<brand>/?departamento=<dept>`, filtered by
+  Grifes Core's existing query hook). Brand pages keep the brand as title with the department as eyebrow; chips show
+  the selected department's brands only.
+- New department **Calçados** (icon, groups Femininos / Masculinos) added through the `grifes_core_department_map`
+  filter from the theme, built from the client's existing categories `sapato` › `calcados-femininos` (a future
+  `calcados-masculinos` is picked up automatically). Works with the deployed grifes-core 1.3.3, so **no plugin release**.
+  Hidden until footwear is published (core rule).
+- Tested locally with the production pair (grifes-core 1.3.3 swapped in) and temporary footwear test data (3 products,
+  removed afterwards): menus on home / department / brand / brand+department pages, filtered product lists, no PHP
+  notices; overflow audit 320/390/768/1440 = 0; mobile drawer screenshot. Catalog check identical to 2026-12-10.
+
+### Content (production, via WooCommerce REST API at the owner's request) 2026-12-11 — footwear drafts
+- Brand **Chanel** (id 211) created; footwear uses the client's categories Sapato (202) › Calçados femininos (203).
+- 1 Chanel flat (#1598, later published then trashed by the owner in wp-admin) and 5 footwear drafts #1621–#1625
+  (2 Chanel, 3 Hermès; no SKU, no price), photos uploaded to the Media Library, tags created as needed.
+  Upload rules: `docs/catalog-upload-rules.md`.
+
 ### DEPLOYED 2026-12-11 — Saint Laurent draft upload REVERTED on production (content only, no code)
 - At the owner's request the live catalog was returned to its state before the upload: `revert-import.py` deleted the
   29 remaining BO-YS drafts (one had already been deleted in wp-admin), their 178 photos and the 7 tags created for

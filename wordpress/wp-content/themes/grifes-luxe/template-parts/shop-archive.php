@@ -12,14 +12,17 @@ $grifes_brands = grifes_luxe_brands();
 $grifes_sel    = function_exists( 'grifes_core_current_selection' ) ? grifes_core_current_selection() : null;
 
 // The shop page doubles as the home page (its title is "Início"), so the full archive gets its own heading.
-$grifes_title   = $grifes_sel ? $grifes_sel['label'] : ( is_shop() ? __( 'Toda a coleção', 'grifes-luxe' ) : woocommerce_page_title( false ) );
-$grifes_eyebrow = __( 'Coleção', 'grifes-luxe' );
+$grifes_is_brand = $grifes_term && 'product_brand' === $grifes_term->taxonomy;
+$grifes_title    = $grifes_sel ? $grifes_sel['label'] : ( is_shop() ? __( 'Toda a coleção', 'grifes-luxe' ) : woocommerce_page_title( false ) );
+$grifes_eyebrow  = __( 'Coleção', 'grifes-luxe' );
 if ( is_search() ) {
 	/* translators: %s: search query */
 	$grifes_title   = sprintf( __( 'Resultados para “%s”', 'grifes-luxe' ), get_search_query() );
 	$grifes_eyebrow = __( 'Busca', 'grifes-luxe' );
-} elseif ( $grifes_term && 'product_brand' === $grifes_term->taxonomy ) {
-	$grifes_eyebrow = __( 'Marca', 'grifes-luxe' );
+} elseif ( $grifes_is_brand ) {
+	// Brand page, optionally limited to one department (e.g. "Bolsas" › "Chanel").
+	$grifes_title   = $grifes_term->name;
+	$grifes_eyebrow = $grifes_sel ? $grifes_sel['label'] : __( 'Marca', 'grifes-luxe' );
 }
 $grifes_total = (int) wc_get_loop_prop( 'total' );
 $grifes_desc  = $grifes_term ? term_description( $grifes_term ) : '';
@@ -44,8 +47,15 @@ foreach ( $grifes_depts as $d ) {
 		$grifes_chips[] = array( 'label' => $g['label'], 'url' => $g['url'], 'current' => $grifes_sel && $grifes_sel['group'] === $g['key'] );
 	}
 }
-foreach ( $grifes_brands as $b ) {
-	$grifes_chips[] = array( 'label' => $b->name, 'url' => get_term_link( $b ), 'current' => $grifes_term && (int) $grifes_term->term_id === (int) $b->term_id, 'brand' => true );
+// Brand chips: only the selected department's brands (links stay inside that department), else every brand.
+$grifes_chip_brands = $grifes_sel ? grifes_luxe_department_brands( $grifes_sel['dept'] ) : $grifes_brands;
+foreach ( $grifes_chip_brands as $b ) {
+	$grifes_chips[] = array(
+		'label'   => $b->name,
+		'url'     => $grifes_sel ? grifes_luxe_department_brand_url( $b, $grifes_sel['dept'] ) : get_term_link( $b ),
+		'current' => $grifes_term && (int) $grifes_term->term_id === (int) $b->term_id,
+		'brand'   => true,
+	);
 }
 ?>
 <section class="gl-pagehead gl-pagehead--stage">

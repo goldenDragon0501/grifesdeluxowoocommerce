@@ -6,7 +6,6 @@
 defined( 'ABSPATH' ) || exit;
 
 $grifes_departments = grifes_luxe_departments();
-$grifes_brands      = grifes_luxe_brands();
 $grifes_contact     = grifes_luxe_page_url( 'contato' );
 $grifes_account     = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : '';
 $grifes_cart        = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : '';
@@ -19,7 +18,36 @@ $grifes_colecao     = isset( $_GET['colecao'] ) ? sanitize_key( wp_unslash( $_GE
 // phpcs:enable
 $grifes_qo          = get_queried_object();
 $grifes_term        = ( $grifes_qo instanceof WP_Term ) ? $grifes_qo : null;
-$grifes_jackets_on  = ( $grifes_sel && 'jaquetas' === $grifes_sel['dept'] ) || ( $grifes_term && in_array( $grifes_term->taxonomy, array( 'product_cat', 'product_brand' ), true ) );
+/*
+ * Which department's panel is open: the selected department; on a brand page every department that lists that
+ * brand; on a category page the department containing the category; on the home page Jaquetas (as before).
+ */
+$grifes_dept_open = static function ( array $dept, array $brands ) use ( $grifes_sel, $grifes_term, $grifes_is_home ): bool {
+	if ( $grifes_sel ) {
+		return $grifes_sel['dept'] === $dept['key'];
+	}
+	if ( $grifes_term && 'product_brand' === $grifes_term->taxonomy ) {
+		foreach ( $brands as $b ) {
+			if ( (int) $b->term_id === (int) $grifes_term->term_id ) {
+				return true;
+			}
+		}
+		return false;
+	}
+	if ( $grifes_term && 'product_cat' === $grifes_term->taxonomy && function_exists( 'grifes_core_department_map' ) ) {
+		$map   = grifes_core_department_map();
+		$slugs = isset( $map[ $dept['key'] ] ) ? grifes_core_department_slugs( $map[ $dept['key'] ] ) : array();
+		$chain = array( $grifes_term->slug );
+		foreach ( get_ancestors( $grifes_term->term_id, 'product_cat', 'taxonomy' ) as $ancestor_id ) {
+			$ancestor = get_term( $ancestor_id, 'product_cat' );
+			if ( $ancestor instanceof WP_Term ) {
+				$chain[] = $ancestor->slug;
+			}
+		}
+		return (bool) array_intersect( $chain, $slugs );
+	}
+	return $grifes_is_home && 'jaquetas' === $dept['key'];
+};
 
 /** Sidebar link helper. */
 $grifes_item = static function ( string $icon, string $label, string $url, bool $active ): void {
@@ -32,7 +60,7 @@ $grifes_item = static function ( string $icon, string $label, string $url, bool 
 		esc_html( $label )
 	);
 };
-$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'oculos' => 'glasses' );
+$grifes_dept_icons = array( 'jaquetas' => 'hanger', 'bolsas' => 'handbag', 'calcados' => 'shoe', 'oculos' => 'glasses' );
 ?><!doctype html>
 <html <?php language_attributes(); ?>>
 <head>
@@ -132,12 +160,18 @@ $grifes_announce_list = static function ( bool $clone ) use ( $grifes_announce )
 				<?php $grifes_item( 'home', __( 'Início', 'grifes-luxe' ), home_url( '/' ), $grifes_is_home ); ?>
 
 				<?php foreach ( $grifes_departments as $dept ) : ?>
+					<?php
+					$grifes_dept_brands = empty( $dept['upcoming'] ) ? grifes_luxe_department_brands( $dept['key'] ) : array();
+					$grifes_open        = $grifes_dept_open( $dept, $grifes_dept_brands );
+					$grifes_dept_active = $grifes_open && ( $grifes_sel || $grifes_term );
+					$grifes_see_all     = in_array( $dept['key'], array( 'calcados', 'oculos' ), true ) ? __( 'Ver todos', 'grifes-luxe' ) : __( 'Ver todas', 'grifes-luxe' );
+					?>
 					<?php if ( ! empty( $dept['upcoming'] ) ) : ?>
 						<li><span class="gl-nav__link is-upcoming" aria-disabled="true"><?php echo grifes_luxe_icon( $grifes_dept_icons[ $dept['key'] ] ?? 'tag', 19 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span><?php echo esc_html( $dept['label'] ); ?></span><em class="gl-soon"><?php esc_html_e( 'Em breve', 'grifes-luxe' ); ?></em></span></li>
-					<?php elseif ( $dept['groups'] || ( 'jaquetas' === $dept['key'] && $grifes_brands ) ) : ?>
+					<?php elseif ( $dept['groups'] || $grifes_dept_brands ) : ?>
 						<li class="gl-nav__group">
-							<details class="gl-nav__acc"<?php echo ( 'jaquetas' === $dept['key'] && ( $grifes_jackets_on || $grifes_is_home ) ) ? ' open' : ''; ?>>
-								<summary class="gl-nav__link<?php echo ( 'jaquetas' === $dept['key'] && $grifes_jackets_on ) ? ' is-active' : ''; ?>">
+							<details class="gl-nav__acc"<?php echo $grifes_open ? ' open' : ''; ?>>
+								<summary class="gl-nav__link<?php echo $grifes_dept_active ? ' is-active' : ''; ?>">
 									<?php echo grifes_luxe_icon( $grifes_dept_icons[ $dept['key'] ] ?? 'tag', 19 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 									<span><?php echo esc_html( $dept['label'] ); ?></span>
 									<?php echo grifes_luxe_icon( 'chev-d', 15 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -147,13 +181,14 @@ $grifes_announce_list = static function ( bool $clone ) use ( $grifes_announce )
 										<?php foreach ( $dept['groups'] as $g ) : ?>
 											<li><a href="<?php echo esc_url( $g['url'] ); ?>"<?php echo ( $grifes_sel && $grifes_sel['group'] === $g['key'] ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $g['short'] ); ?><small><?php echo (int) $g['count']; ?></small></a></li>
 										<?php endforeach; ?>
-										<li><a href="<?php echo esc_url( $dept['url'] ); ?>"<?php echo ( $grifes_sel && $grifes_sel['dept'] === $dept['key'] && ! $grifes_sel['group'] ) ? ' aria-current="page"' : ''; ?>><?php esc_html_e( 'Ver todas', 'grifes-luxe' ); ?><small><?php echo (int) $dept['count']; ?></small></a></li>
+										<li><a href="<?php echo esc_url( $dept['url'] ); ?>"<?php echo ( $grifes_sel && $grifes_sel['dept'] === $dept['key'] && ! $grifes_sel['group'] && ! ( $grifes_term && 'product_brand' === $grifes_term->taxonomy ) ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $grifes_see_all ); ?><small><?php echo (int) $dept['count']; ?></small></a></li>
 									</ul>
-									<?php if ( 'jaquetas' === $dept['key'] && $grifes_brands ) : ?>
+									<?php if ( $grifes_dept_brands ) : ?>
 										<p class="gl-nav__label"><?php esc_html_e( 'Marcas', 'grifes-luxe' ); ?></p>
 										<ul class="gl-nav__sub">
-											<?php foreach ( $grifes_brands as $brand ) : ?>
-												<li><a href="<?php echo esc_url( get_term_link( $brand ) ); ?>"<?php echo ( $grifes_term && (int) $grifes_term->term_id === (int) $brand->term_id ) ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $brand->name ); ?><small><?php echo (int) $brand->count; ?></small></a></li>
+											<?php foreach ( $grifes_dept_brands as $brand ) : ?>
+												<?php $grifes_brand_on = $grifes_term && (int) $grifes_term->term_id === (int) $brand->term_id && ( ! $grifes_sel || $grifes_sel['dept'] === $dept['key'] ); ?>
+												<li><a href="<?php echo esc_url( grifes_luxe_department_brand_url( $brand, $dept['key'] ) ); ?>"<?php echo $grifes_brand_on ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $brand->name ); ?><small><?php echo (int) $brand->count; ?></small></a></li>
 											<?php endforeach; ?>
 										</ul>
 									<?php endif; ?>

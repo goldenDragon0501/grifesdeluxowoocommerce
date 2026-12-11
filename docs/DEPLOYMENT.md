@@ -345,6 +345,34 @@ can be revoked in wp-admin → Users → Profile right after) · the identical p
 deletes exactly the products and photos listed in the report, but only those still in draft (anything the client
 already published is left alone and listed). Full fallback: restore the Hostinger backup.
 
+## Release — grifes-luxe 1.6.1 (sidebar: brands per department + Calçados) — tag `release-20261211-1` — NEEDS OWNER APPROVAL, NOT UPLOADED
+
+**Why:** on the live site the sidebar shows every brand inside the Jaquetas panel (bag brands and the shoe brand Chanel
+appear under "Jaquetas") and footwear has no menu entry. Theme-only fix; production keeps **grifes-core 1.3.3**
+(the local grifes-core 1.4.0 "sob consulta" is NOT part of this release).
+
+| File | Content |
+|---|---|
+| `C:\devstack\releases\grifes-luxe-1.6.1.zip` | theme folder `grifes-luxe/` from tag `release-20261211-1` (SHA-256 in the deployment record when uploaded) |
+
+Changed files: `header.php`, `inc/helpers.php`, `template-parts/shop-archive.php`, `style.css`, `functions.php` (version).
+No settings, products, categories, menus or plugins change. Compatible with grifes-core 1.3.3 (uses only its existing
+`grifes_core_department_map` filter, `grifes_core_product_ids_in()`, `grifes_core_department_slugs()` and the
+`?departamento=` query hook).
+
+**Steps (owner, wp-admin):**
+1. Backup: All-in-One WP Migration (or Hostinger) full backup, downloaded.
+2. Aparência → Temas → Adicionar novo → Enviar tema → `grifes-luxe-1.6.1.zip` → Instalar agora →
+   **"Substituir o atual pelo enviado"**. Confirm "Grifes Luxe 1.6.1" is the active theme.
+3. Purge LiteSpeed/Hostinger cache if enabled.
+
+**Verify (read-only):** `/marca/burberry/` → sidebar "Jaquetas › Marcas" lists only jacket brands; "Bolsas" opens
+with its own brands; once a footwear product is **published**, "Calçados" appears with Femininos + its brands.
+Brand links carry `?departamento=`; product, cart and checkout pages unchanged; no PHP errors in the Hostinger log.
+
+**Rollback:** Aparência → Temas → Enviar tema → `C:\devstack\releases\grifes-luxe-1.6.0.zip` → "Substituir o atual pelo
+enviado" (SHA-256 6CC18CF9354F071F3B22C3A2728A7E726ADC98B7A4F13277DFB6C5E2BAF128FD), purge cache.
+
 ## Deployment record
 
 | Date | Release tag | Approved by | Manual steps done | Backup file | Result / rollback used |

@@ -1,0 +1,55 @@
+# Catalog upload rules (products added from now on)
+
+Owner's rules for every new product on grifesdeluxo.com, plus the category/brand mapping that keeps products in the
+right place in the storefront menu (grifes-luxe ≥ 1.6.1 shows each department with its own brands).
+Live term IDs checked 2026-12-11.
+
+## 1. Always
+- **Draft first.** Every product is created as *Rascunho*; the owner checks it and publishes it in wp-admin.
+- **No price** (regular/sale left empty) and **no SKU**.
+- **Only verified information.** If a detail is not known (size, material, accessories, measurements, condition,
+  model name, gender), the line is **left out** — never "[?]", never a guess, never "to confirm" text in the product.
+  - Size only when legible on the item (e.g. engraved on the sole) or given by the owner.
+  - Accessories (box, dust bag) only when the owner confirms they are included — appearing in a photo is not enough.
+  - "Seminova" only when wear is visible or the owner says so.
+- **No unverified brand/authenticity claims** in names or descriptions.
+- **Photos:** 1 front (featured), 2 side, 3 back/sole, 4 detail — all of the same item. Never use a photo of a
+  different item (catalog/studio shots), duplicates, or very small images (< 600 px).
+- **Stock status:** WhatsApp channel products = *Em estoque* (Pronta entrega, subject to confirmation);
+  Yupoo-only products = *Sob encomenda*.
+
+## 2. Where each product goes
+
+| Product | Categories (product_cat) | Menu result |
+|---|---|---|
+| Women's jacket | Jaquetas Femininas (36) | Jaquetas › Femininas |
+| Men's jacket | Jaquetas Masculinas (47) | Jaquetas › Masculinas |
+| Ski jacket / set | Jaquetas e Conjuntos Esqui (46) | Jaquetas › Esqui |
+| Handbag | Bolsas (20) **+** the brand's sub-category if it exists: Balenciaga 28, Chanel 22, Dior 21, Fendi 24, Gucci 25, Hermes 29, Louis Vuitton 23, Miumiu 30, Prada 27, YSL 26 | Bolsas |
+| Women's shoes / sandals / flats | Sapato (202) **+** Calçados femininos (203) | Calçados › Femininos |
+| Men's shoes | Sapato (202) + "Calçados masculinos" (create under Sapato with the owner's OK when the first one arrives) | Calçados › Masculinos |
+| Footwear, gender unknown / unisex | Sapato (202) only | Calçados › Ver todos |
+| Sunglasses | Óculos (50) | Óculos |
+
+Never put a product only in a brand category, and never invent new top-level categories without the owner.
+
+## 3. Brand (product_brand) — always exactly one
+Existing: Balenciaga 132 · Burberry 51 · Chanel 211 · Hermes 204 · Louis Vuitton 139 · Moncler 56 · Prada 62 · YSL 127.
+A new brand term is created only for a real brand of the product (Gucci, Dior, Fendi, Miu Miu have bag categories but no
+brand term yet — create the brand term when the first product of that brand is uploaded).
+The brand decides the "Marcas" list of the department the product is in (e.g. a Chanel flat makes Chanel appear under
+Calçados, not under Jaquetas).
+
+## 4. Name, descriptions, tags
+- **Name:** `<Type> <Brand> <Model if known> <Color> [– Tam. <size>] [– Seminova]`, e.g.
+  "Sapatilha Chanel Matelassê Preta com Laço – Tam. 35C – Seminova".
+- **Description:** visible features only, then the owner's fixed blocks *ENVIO E ENTREGA* and *PAGAMENTO*.
+- **Short description:** one or two sentences, same facts.
+- **Tags:** brand, type, color, notable detail (lower case, reuse existing tags; e.g. `hermes`, `sandália hermes`,
+  `Rasteira`, `preta`).
+
+## 5. Process
+1. Photos per product in their own folder; review page (local) → owner checks names, photos, order, open questions.
+2. Upload as drafts via the WooCommerce REST API (key with Read/Write + an application password for photos); read every
+   product back and compare.
+3. Owner publishes in wp-admin; revoke keys when no more uploads are planned.
