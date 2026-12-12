@@ -9,7 +9,8 @@ Live term IDs checked 2026-12-11.
 - **No price** (regular/sale left empty) and **no SKU**.
 - **Only verified information.** If a detail is not known (size, material, accessories, measurements, condition,
   model name, gender), the line is **left out** — never "[?]", never a guess, never "to confirm" text in the product.
-  - Size only when legible on the item (e.g. engraved on the sole) or given by the owner.
+  - Size only when legible on the item (e.g. engraved on the sole) or given by the owner — **except footwear, which
+    always gets the full size grid 34–39 (section 7)**.
   - Accessories (box, dust bag) only when the owner confirms they are included — appearing in a photo is not enough.
   - "Seminova" only when wear is visible or the owner says so.
 - **No unverified brand/authenticity claims** in names or descriptions.
@@ -30,7 +31,7 @@ Live term IDs checked 2026-12-11.
 | Men's shoes | Sapato (202) + "Calçados masculinos" (create under Sapato with the owner's OK when the first one arrives) | Calçados › Masculinos |
 | Footwear, gender unknown / unisex | Sapato (202) only | Calçados › Ver todos |
 | Sunglasses | Óculos (50) | Óculos |
-| Belt (cinto) | Cintos (245), created 2026-12-11 with the owner's OK | not in the department menu yet (needs a theme mapping like Calçados) |
+| Belt (cinto) | Cintos (245), created 2026-12-11 with the owner's OK | Cintos (from grifes-luxe 1.6.2) |
 
 Never put a product only in a brand category, and never invent new top-level categories without the owner.
 
@@ -42,8 +43,8 @@ The brand decides the "Marcas" list of the department the product is in (e.g. a 
 Calçados, not under Jaquetas).
 
 ## 4. Name, descriptions, tags
-- **Name:** `<Type> <Brand> <Model if known> <Color> [– Tam. <size>] [– Seminova]`, e.g.
-  "Sapatilha Chanel Matelassê Preta com Laço – Tam. 35C – Seminova".
+- **Name:** `<Type> <Brand> <Model if known> <Color> [– Seminova]`, e.g.
+  "Sapatilha Chanel Matelassê Preta com Laço". No size in the name of footwear (sizes are variations, section 7).
 - **Description:** visible features only, then the owner's fixed blocks *ENVIO E ENTREGA* and *PAGAMENTO*.
 - **Short description:** one or two sentences, same facts.
 - **Tags:** brand, type, color, notable detail (lower case, reuse existing tags; e.g. `hermes`, `sandália hermes`,
@@ -68,3 +69,16 @@ product, add it only when the owner says so — never on our own judgement (not 
 <p>O prazo de entrega pode variar dependendo dos procedimentos de importação e das condições de envio.</p>
 ```
 Owner decision (2026-12-11): *Sob encomenda* (onbackorder), not *Fora de estoque*, so customers can still buy (a price is required for the buy button to appear).
+
+## 7. Footwear: always all sizes 34–39 (owner's rule, 2026-12-12)
+The owner had to add the sizes to every shoe by hand. From now on **every footwear product** (shoes, sandals, flats)
+is created as a **variable product** with the sizes already in place, exactly as the owner set up #1621–#1636:
+
+- Product type `variable`; attribute = the global attribute **Tamanho** (`pa_tamanho`, id 1), options
+  **34, 35, 36, 37, 38, 39**, "Usado para variações" ✔, "Visível na página do produto" ✔.
+- **6 variations**, one per size, each with the product's stock status (no stock quantity), **no price, no SKU**.
+- The owner fills the prices: Produto → Variações → bulk action "Definir preços regulares" / "Definir preços
+  promocionais" sets all 6 sizes at once.
+- REST: `POST products` with `"type":"variable","attributes":[{"id":1,"options":["34",…,"39"],"variation":true,"visible":true}]`,
+  then `POST products/<id>/variations/batch` with one `create` per size (`"attributes":[{"id":1,"option":"34"}]`).
+  Read back: 6 variations, options 34–39.
