@@ -14,7 +14,7 @@ Live term IDs checked 2026-12-11.
   - Accessories (box, dust bag) only when the owner confirms they are included — appearing in a photo is not enough.
   - "Seminova" only when wear is visible or the owner says so.
 - **No unverified brand/authenticity claims** in names or descriptions.
-- **Photos:** 1 front (featured), 2 side, 3 back/sole, 4 detail — all of the same item. Never use a photo of a
+- **Photos:** the owner reviews every batch on a local review page first; their photo choices are final (they may keep catalogue or small photos). 1 front (featured), 2 side, 3 back/sole, 4 detail — all of the same item. Never use a photo of a
   different item (catalog/studio shots), duplicates, or very small images (< 600 px).
 - **Stock status:** WhatsApp channel products = *Em estoque* (Pronta entrega, subject to confirmation);
   Yupoo-only products = *Sob encomenda*.
@@ -36,7 +36,7 @@ Live term IDs checked 2026-12-11.
 Never put a product only in a brand category, and never invent new top-level categories without the owner.
 
 ## 3. Brand (product_brand) — always exactly one
-Existing: Balenciaga 132 · Burberry 51 · Chanel 211 · Gucci 227 · Hermes 204 · Louis Vuitton 139 · Moncler 56 · Prada 62 · YSL 127.
+Existing: Balenciaga 132 · Burberry 51 · Celine 272 · Chanel 211 · Gucci 227 · Hermes 204 · Loewe 275 · Louis Vuitton 139 · Miu Miu 284 · Moncler 56 · Prada 62 · Valentino 262 · YSL 127 (Celine, Loewe, Miu Miu, Valentino created 2026-12-12; Celine, Loewe and Valentino bags go in Bolsas only — no brand sub-category).
 A new brand term is created only for a real brand of the product (Dior, Fendi, Miu Miu have bag categories but no
 brand term yet — create the brand term when the first product of that brand is uploaded).
 The brand decides the "Marcas" list of the department the product is in (e.g. a Chanel flat makes Chanel appear under
