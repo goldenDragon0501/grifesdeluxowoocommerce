@@ -6,6 +6,7 @@ Live term IDs checked 2026-12-11.
 
 ## 1. Always
 - **Draft first.** Every product is created as *Rascunho*; the owner checks it and publishes it in wp-admin.
+- **Never change a published product** (status *Publicado*) unless the owner names it explicitly. Only drafts are edited; check the status right before every change (owner rule 2026-12-12).
 - **No price** (regular/sale left empty) and **no SKU**.
 - **Only verified information.** If a detail is not known (size, material, accessories, measurements, condition,
   model name, gender), the line is **left out** — never "[?]", never a guess, never "to confirm" text in the product.
@@ -77,6 +78,7 @@ is created as a **variable product** with the sizes already in place, exactly as
 - Product type `variable`; attribute = the global attribute **Tamanho** (`pa_tamanho`, id 1), options
   **34, 35, 36, 37, 38, 39**, "Usado para variações" ✔, "Visível na página do produto" ✔.
 - **6 variations**, one per size, each with the product's stock status (no stock quantity), **no price, no SKU**.
+- Storefront: the size buttons 34–39 appear only after the sizes have a price; without a price WooCommerce shows "fora de estoque e indisponível". That is expected for unpriced drafts.
 - The owner fills the prices: Produto → Variações → bulk action "Definir preços regulares" / "Definir preços
   promocionais" sets all 6 sizes at once.
 - REST: `POST products` with `"type":"variable","attributes":[{"id":1,"options":["34",…,"39"],"variation":true,"visible":true}]`,
