@@ -33,6 +33,8 @@ Live term IDs checked 2026-12-11.
 | Footwear, gender unknown / unisex | Sapato (202) only | Calçados › Ver todos |
 | Sunglasses | Óculos (50) | Óculos |
 | Belt (cinto) | Cintos (245), created 2026-12-11 with the owner's OK | Cintos (from grifes-luxe 1.6.2) |
+| Scarf (lenço, echarpe) | Lenços (345), created 2026-12-13 | not in the menu yet (needs a theme mapping) |
+| Suitcase (mala) | Malas (346), created 2026-12-13 | not in the menu yet (needs a theme mapping) |
 
 Never put a product only in a brand category, and never invent new top-level categories without the owner.
 
